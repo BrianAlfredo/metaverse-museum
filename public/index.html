@@ -45,6 +45,7 @@
             max-height: 70vh;
             background: #101624;
             touch-action: none;
+            outline: none;
         }
 
         .status-bar {
@@ -547,7 +548,7 @@
 
 <!-- ===== GAME ===== -->
 <div class="game-container" id="gameContainer" style="display:none;">
-    <canvas id="gameCanvas" width="1400" height="800"></canvas>
+    <canvas id="gameCanvas" width="1400" height="800" tabindex="0"></canvas>
 
     <div class="chat-panel" id="chatPanel">
         <div class="chat-header">
@@ -985,7 +986,6 @@
                     }
                     questionAnswers[currentQuestionIndex] = userAnswer;
                     
-                    // If this was the last question, instantly finish
                     if (currentQuestionIndex === quizQuestions.length - 1) {
                         isQuizComplete = true;
                         isPerfectScore = (quizScore === quizQuestions.length);
@@ -1006,7 +1006,6 @@
                 saveAnswer(); loadQuestion(index); feedback = { text: '', color: '#ffffff', timer: 0 };
             }
 
-            // This is only used if they click "Next" manually
             function nextQuestion() {
                 if (quizQuestions.length === 0) { feedback = { text: 'No questions available.', color: '#ffaa33', timer: 100 }; return; }
                 if (currentQuestionIndex < quizQuestions.length - 1) {
@@ -1118,7 +1117,7 @@
                 if (newMode === 'create') { modeDisplay.textContent = isCreateUnlocked ? '✏️ CREATOR · create & edit questions' : '🔒 CREATOR · password required'; activeNPC = null; }
                 else if (newMode === 'answer') {
                     modeDisplay.textContent = '📖 QUESTION ANSWER · answer your questions'; activeNPC = null;
-                    if (quizQuestions.length > 0) loadQuestion(currentQuestionIndex);
+                    if (quizQuestions.length > 0) { loadQuestion(currentQuestionIndex); activeField = 'userAnswer'; startCursorBlink(); }
                     else { currentQuestion = ''; correctAnswer = ''; userAnswer = ''; }
                 } else if (newMode === 'explore') { modeDisplay.textContent = '🚶 EXPLORE · WASD to move · E to talk'; activeNPC = null; dialogueText = ''; }
                 else if (newMode === 'dialogue') { modeDisplay.textContent = '💬 DIALOGUE · press E or SPACE to continue'; }
@@ -1189,6 +1188,7 @@
             }
 
             function handleClick(e) {
+                canvas.focus({ preventScroll: true });
                 const rect = canvas.getBoundingClientRect();
                 const scaleX = canvas.width / rect.width;
                 const scaleY = canvas.height / rect.height;
@@ -1742,7 +1742,6 @@
                     return;
                 }
 
-                // ===== FINAL SCREEN (PERFECT OR APPLAUSE) =====
                 if (isQuizComplete) {
                     ctx.fillStyle = '#00000088'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
                     const boxX = WORLD_W / 2 - 300, boxY = 150, boxW = 600, boxH = 450;
@@ -1789,7 +1788,6 @@
                     return;
                 }
 
-                // ===== NORMAL QUIZ UI =====
                 ctx.shadowColor = '#00ccff66'; ctx.fillStyle = '#1f3b5c';
                 ctx.beginPath(); ctx.roundRect(buttons.checkBtn.x, buttons.checkBtn.y, buttons.checkBtn.w, buttons.checkBtn.h, 30); ctx.fill();
                 ctx.strokeStyle = '#3e7ab0'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#b3e4ff';
