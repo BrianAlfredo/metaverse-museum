@@ -495,6 +495,24 @@
             box-shadow: 0 0 25px #00ccffaa;
         }
 
+        /* ===== REAL MOBILE INPUT OVERLAY ===== */
+        #realMobileInput {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.01; /* Almost invisible but still focuses keyboard */
+            z-index: 9999;
+            display: none;
+            background: transparent;
+            color: transparent;
+            caret-color: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            font-size: 16px; /* Prevents auto-zoom on iOS */
+        }
+
         @media (max-width: 900px) {
             .game-container { padding: 12px; border-radius: 24px; }
             canvas { max-width: 98vw; max-height: 62vh; }
@@ -550,8 +568,8 @@
 <div class="game-container" id="gameContainer" style="display:none;">
     <canvas id="gameCanvas" width="1400" height="800" tabindex="0"></canvas>
     
-    <!-- Hidden input to force mobile keyboard to open -->
-    <input type="text" id="mobileKeyboardInput" autocomplete="off" spellcheck="false" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; top: 0; left: 0; z-index: -1;" />
+    <!-- The Real Mobile Input Overlay -->
+    <textarea id="realMobileInput" autocomplete="off" spellcheck="false" autofocus></textarea>
 
     <div class="chat-panel" id="chatPanel">
         <div class="chat-header">
@@ -810,8 +828,7 @@
             const playerCountEl = document.getElementById('playerCount');
             const connStatusEl = document.getElementById('connStatus');
             
-            // Hidden input for mobile keyboard
-            const mobileKeyboardInput = document.getElementById('mobileKeyboardInput');
+            const realMobileInput = document.getElementById('realMobileInput');
 
             const chatLogEl = document.getElementById('chatLog');
             const chatInput = document.getElementById('chatInput');
@@ -976,7 +993,7 @@
                 currentQuestion = quizQuestions[index].question;
                 correctAnswer = quizQuestions[index].answer;
                 userAnswer = questionAnswers[index] || '';
-                mobileKeyboardInput.value = userAnswer;
+                realMobileInput.value = userAnswer;
             }
             function saveAnswer() { if (userAnswer.trim() !== '') questionAnswers[currentQuestionIndex] = userAnswer; }
             
@@ -996,7 +1013,7 @@
                     if (currentQuestionIndex === quizQuestions.length - 1) {
                         isQuizComplete = true;
                         isPerfectScore = (quizScore === quizQuestions.length);
-                        mobileKeyboardInput.blur();
+                        hideRealMobileInput();
                     } else {
                         feedback = { text: '✅ CORRECT! The museum approves.', color: '#33ffaa', timer: 130 };
                     }
@@ -1021,7 +1038,7 @@
                 } else {
                     isQuizComplete = true; 
                     isPerfectScore = (quizScore === quizQuestions.length);
-                    mobileKeyboardInput.blur();
+                    hideRealMobileInput();
                 }
             }
             function prevQuestion() { if (currentQuestionIndex > 0) goToQuestion(currentQuestionIndex - 1); }
@@ -1053,7 +1070,7 @@
                     feedback = { text: `✅ Question added!`, color: '#33ffaa', timer: 130 };
                 }
                 newQuestionText = ''; newAnswerText = '';
-                mobileKeyboardInput.value = '';
+                realMobileInput.value = '';
             }
 
             function editQuestion(index) {
@@ -1063,8 +1080,7 @@
                 newQuestionText = quizQuestions[index].question;
                 newAnswerText = quizQuestions[index].answer;
                 activeField = 'createQuestion'; startCursorBlink();
-                mobileKeyboardInput.value = newQuestionText;
-                mobileKeyboardInput.focus();
+                showRealMobileInput(newQuestionText);
                 feedback = { text: 'Editing question. Press ADD to save changes.', color: '#88aaff', timer: 150 };
             }
 
@@ -1086,23 +1102,22 @@
                 feedback = { text: 'Question deleted.', color: '#ffaa66', timer: 90 };
             }
 
-            function cancelEdit() { editingIndex = -1; newQuestionText = ''; newAnswerText = ''; mobileKeyboardInput.value = ''; feedback = { text: 'Edit cancelled.', color: '#88aaff', timer: 60 }; }
+            function cancelEdit() { editingIndex = -1; newQuestionText = ''; newAnswerText = ''; realMobileInput.value = ''; feedback = { text: 'Edit cancelled.', color: '#88aaff', timer: 60 }; }
 
             function openPasswordPrompt() { 
                 showPasswordPrompt = true; passwordInput = ''; passwordError = ''; activeField = 'password'; startCursorBlink(); 
-                mobileKeyboardInput.value = '';
-                mobileKeyboardInput.focus();
+                showRealMobileInput('');
             }
             function closePasswordPrompt() { 
                 showPasswordPrompt = false; passwordInput = ''; passwordError = ''; activeField = null; 
-                mobileKeyboardInput.blur();
+                hideRealMobileInput();
             }
             function submitPassword() {
                 if (passwordInput === CREATE_PASSWORD) {
                     isCreateUnlocked = true; showPasswordPrompt = false; passwordInput = ''; passwordError = '';
                     feedback = { text: '🔓 Creator unlocked! You can now create & edit questions.', color: '#33ffaa', timer: 200 };
                     enterMode('create');
-                } else { passwordError = 'Incorrect password. Try again.'; passwordInput = ''; mobileKeyboardInput.value = ''; }
+                } else { passwordError = 'Incorrect password. Try again.'; passwordInput = ''; realMobileInput.value = ''; }
             }
 
             function appendChatLine(name, text, isSelf) {
@@ -1130,11 +1145,47 @@
             chatInput.addEventListener('keyup', (e) => e.stopPropagation());
             chatInput.addEventListener('keypress', (e) => e.stopPropagation());
 
+            // REAL MOBILE INPUT OVERLAY TRIGGERS
+            function showRealMobileInput(val) {
+                realMobileInput.style.display = 'block';
+                realMobileInput.value = val;
+                realMobileInput.focus();
+                // Move cursor to end
+                realMobileInput.setSelectionRange(val.length, val.length);
+            }
+            function hideRealMobileInput() {
+                realMobileInput.style.display = 'none';
+                realMobileInput.blur();
+                realMobileInput.value = '';
+            }
+
+            realMobileInput.addEventListener('input', (e) => {
+                const val = realMobileInput.value;
+                if (showPasswordPrompt && activeField === 'password') {
+                    passwordInput = val;
+                } else if (mode === 'create') {
+                    if (activeField === 'createQuestion') newQuestionText = val;
+                    else if (activeField === 'createAnswer') newAnswerText = val;
+                } else if (mode === 'answer' && activeField === 'userAnswer') {
+                    userAnswer = val;
+                }
+            });
+
+            realMobileInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (mode === 'answer' && activeField === 'userAnswer') { saveAnswer(); checkAnswer(); }
+                    else if (mode === 'create' && (activeField === 'createQuestion' || activeField === 'createAnswer')) {
+                        if (activeField === 'createQuestion') { activeField = 'createAnswer'; startCursorBlink(); showRealMobileInput(newAnswerText); }
+                        else submitCreatedQuestion();
+                    }
+                }
+            });
+
             function enterMode(newMode) {
                 if (mode === newMode) return;
                 mode = newMode; activeField = null; feedback = { text: '', color: '#ffffff', timer: 0 };
-                mobileKeyboardInput.blur();
-                mobileKeyboardInput.value = '';
+                hideRealMobileInput();
                 
                 if (newMode === 'create') { modeDisplay.textContent = isCreateUnlocked ? '✏️ CREATOR · create & edit questions' : '🔒 CREATOR · password required'; activeNPC = null; }
                 else if (newMode === 'answer') {
@@ -1143,8 +1194,7 @@
                         loadQuestion(currentQuestionIndex); 
                         activeField = 'userAnswer'; 
                         startCursorBlink(); 
-                        mobileKeyboardInput.value = userAnswer;
-                        mobileKeyboardInput.focus();
+                        showRealMobileInput(userAnswer);
                     }
                     else { currentQuestion = ''; correctAnswer = ''; userAnswer = ''; }
                 } else if (newMode === 'explore') { modeDisplay.textContent = '🚶 EXPLORE · WASD to move · E to talk'; activeNPC = null; dialogueText = ''; }
@@ -1156,8 +1206,7 @@
                     activeNPC = null; dialogueText = ''; dialogueFinished = false; pendingAction = null;
                     showPasswordPrompt = false; passwordInput = ''; passwordError = '';
                     modeDisplay.textContent = '🚶 EXPLORE · WASD to move · E to talk';
-                    mobileKeyboardInput.blur();
-                    mobileKeyboardInput.value = '';
+                    hideRealMobileInput();
                 }
             }
 
@@ -1226,7 +1275,7 @@
                 const mouseY = (e.clientY - rect.top) * scaleY;
 
                 if (mode === 'answer' && isQuizComplete) {
-                    mobileKeyboardInput.blur();
+                    hideRealMobileInput();
                     if (mouseX > buttons.retryBtn.x && mouseX < buttons.retryBtn.x + buttons.retryBtn.w &&
                         mouseY > buttons.retryBtn.y && mouseY < buttons.retryBtn.y + buttons.retryBtn.h) { resetQuiz(); return; }
                     if (mouseX > buttons.exitCongratsBtn.x && mouseX < buttons.exitCongratsBtn.x + buttons.exitCongratsBtn.w &&
@@ -1241,11 +1290,10 @@
                     if (mouseX > passwordField.x && mouseX < passwordField.x + passwordField.w &&
                         mouseY > passwordField.y && mouseY < passwordField.y + passwordField.h) { 
                             activeField = 'password'; startCursorBlink(); 
-                            mobileKeyboardInput.value = passwordInput;
-                            mobileKeyboardInput.focus();
+                            showRealMobileInput(passwordInput);
                             return; 
                         }
-                    activeField = null; mobileKeyboardInput.blur(); return;
+                    activeField = null; hideRealMobileInput(); return;
                 }
 
                 if (mode === 'dialogue') {
@@ -1269,7 +1317,7 @@
                         mouseY > buttons.addQuestionBtn.y && mouseY < buttons.addQuestionBtn.y + buttons.addQuestionBtn.h) { submitCreatedQuestion(); return; }
                     if (mouseX > buttons.clearCreateBtn.x && mouseX < buttons.clearCreateBtn.x + buttons.clearCreateBtn.w &&
                         mouseY > buttons.clearCreateBtn.y && mouseY < buttons.clearCreateBtn.y + buttons.clearCreateBtn.h) {
-                        newQuestionText = ''; newAnswerText = ''; editingIndex = -1; mobileKeyboardInput.value = '';
+                        newQuestionText = ''; newAnswerText = ''; editingIndex = -1; realMobileInput.value = '';
                         feedback = { text: 'Cleared fields.', color: '#88aaff', timer: 60 }; return;
                     }
                     if (editingIndex >= 0) {
@@ -1279,15 +1327,13 @@
                     if (mouseX > createQuestionField.x && mouseX < createQuestionField.x + createQuestionField.w &&
                         mouseY > createQuestionField.y && mouseY < createQuestionField.y + createQuestionField.h) { 
                             activeField = 'createQuestion'; startCursorBlink(); 
-                            mobileKeyboardInput.value = newQuestionText;
-                            mobileKeyboardInput.focus();
+                            showRealMobileInput(newQuestionText);
                             return; 
                         }
                     if (mouseX > createAnswerField.x && mouseX < createAnswerField.x + createAnswerField.w &&
                         mouseY > createAnswerField.y && mouseY < createAnswerField.y + createAnswerField.h) { 
                             activeField = 'createAnswer'; startCursorBlink(); 
-                            mobileKeyboardInput.value = newAnswerText;
-                            mobileKeyboardInput.focus();
+                            showRealMobileInput(newAnswerText);
                             return; 
                         }
 
@@ -1305,7 +1351,7 @@
 
                 if (mode === 'answer' && !isQuizComplete) {
                     if (!hasReceivedQuestions) return;
-                    if (quizQuestions.length === 0) { activeField = null; mobileKeyboardInput.blur(); return; }
+                    if (quizQuestions.length === 0) { activeField = null; hideRealMobileInput(); return; }
                     if (mouseX > buttons.prevBtn.x && mouseX < buttons.prevBtn.x + buttons.prevBtn.w &&
                         mouseY > buttons.prevBtn.y && mouseY < buttons.prevBtn.y + buttons.prevBtn.h) { prevQuestion(); return; }
                     if (mouseX > buttons.nextBtn.x && mouseX < buttons.nextBtn.x + buttons.nextBtn.w &&
@@ -1317,24 +1363,24 @@
                     if (mouseX > answerInputField.x && mouseX < answerInputField.x + answerInputField.w &&
                         mouseY > answerInputField.y && mouseY < answerInputField.y + answerInputField.h) { 
                             activeField = 'userAnswer'; startCursorBlink(); 
-                            mobileKeyboardInput.value = userAnswer;
-                            mobileKeyboardInput.focus();
+                            showRealMobileInput(userAnswer);
                             return; 
                         }
                 }
                 activeField = null; 
-                mobileKeyboardInput.blur();
+                hideRealMobileInput();
             }
 
             function handleKeyDown(e) {
-                // Ignore physical keyboard input if we are typing in the chat OR the mobile keyboard is active
-                if (document.activeElement === chatInput || document.activeElement === mobileKeyboardInput) return;
+                // If physical keyboard is used in the overlay, let it handle
+                if (document.activeElement === realMobileInput) return;
+                if (document.activeElement === chatInput) return;
                 
                 if (showPasswordPrompt) {
                     if (e.key === 'Escape' || e.key === 'Esc') { closePasswordPrompt(); e.preventDefault(); return; }
                     if (e.key === 'Enter') { submitPassword(); e.preventDefault(); return; }
-                    if (e.key === 'Backspace') { passwordInput = passwordInput.slice(0, -1); mobileKeyboardInput.value = passwordInput; e.preventDefault(); return; }
-                    if (e.key.length === 1 && passwordInput.length < 20) { passwordInput += e.key; mobileKeyboardInput.value = passwordInput; e.preventDefault(); return; }
+                    if (e.key === 'Backspace') { passwordInput = passwordInput.slice(0, -1); realMobileInput.value = passwordInput; e.preventDefault(); return; }
+                    if (e.key.length === 1 && passwordInput.length < 20) { passwordInput += e.key; realMobileInput.value = passwordInput; e.preventDefault(); return; }
                     return;
                 }
                 if (e.key === 'Escape' || e.key === 'Esc') {
@@ -1357,7 +1403,6 @@
                     return;
                 }
                 
-                // Physical keyboard typing for Desktop users (falls through from mobile input)
                 if (!activeField) return;
                 if (['Backspace', 'Tab', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Delete', 'Enter'].includes(e.key)) e.preventDefault();
                 let targetVar = '';
@@ -1370,27 +1415,27 @@
                     else return;
                 }
                 if (e.key === 'Backspace') {
-                    if (targetVar === 'newQuestionText') { newQuestionText = newQuestionText.slice(0, -1); mobileKeyboardInput.value = newQuestionText; }
-                    else if (targetVar === 'newAnswerText') { newAnswerText = newAnswerText.slice(0, -1); mobileKeyboardInput.value = newAnswerText; }
-                    else if (targetVar === 'userAnswer') { userAnswer = userAnswer.slice(0, -1); mobileKeyboardInput.value = userAnswer; }
+                    if (targetVar === 'newQuestionText') { newQuestionText = newQuestionText.slice(0, -1); realMobileInput.value = newQuestionText; }
+                    else if (targetVar === 'newAnswerText') { newAnswerText = newAnswerText.slice(0, -1); realMobileInput.value = newAnswerText; }
+                    else if (targetVar === 'userAnswer') { userAnswer = userAnswer.slice(0, -1); realMobileInput.value = userAnswer; }
                     return;
                 }
                 if (e.key === 'Enter') {
                     if (mode === 'answer' && activeField === 'userAnswer') { saveAnswer(); checkAnswer(); }
                     else if (mode === 'create' && (activeField === 'createQuestion' || activeField === 'createAnswer')) {
-                        if (activeField === 'createQuestion') { activeField = 'createAnswer'; startCursorBlink(); mobileKeyboardInput.value = newAnswerText; }
+                        if (activeField === 'createQuestion') { activeField = 'createAnswer'; startCursorBlink(); realMobileInput.value = newAnswerText; }
                         else submitCreatedQuestion();
                     }
                     return;
                 }
                 if (e.key.length === 1) {
-                    if (targetVar === 'newQuestionText') { newQuestionText += e.key; mobileKeyboardInput.value = newQuestionText; }
-                    else if (targetVar === 'newAnswerText') { newAnswerText += e.key; mobileKeyboardInput.value = newAnswerText; }
-                    else if (targetVar === 'userAnswer') { userAnswer += e.key; mobileKeyboardInput.value = userAnswer; }
+                    if (targetVar === 'newQuestionText') { newQuestionText += e.key; realMobileInput.value = newQuestionText; }
+                    else if (targetVar === 'newAnswerText') { newAnswerText += e.key; realMobileInput.value = newAnswerText; }
+                    else if (targetVar === 'userAnswer') { userAnswer += e.key; realMobileInput.value = userAnswer; }
                 }
             }
             function handleKeyUp(e) {
-                if (document.activeElement === chatInput || document.activeElement === mobileKeyboardInput) return;
+                if (document.activeElement === realMobileInput || document.activeElement === chatInput) return;
                 if (['w', 'W', 'ArrowUp'].includes(e.key)) keys.up = false;
                 if (['s', 'S', 'ArrowDown'].includes(e.key)) keys.down = false;
                 if (['a', 'A', 'ArrowLeft'].includes(e.key)) keys.left = false;
@@ -2145,19 +2190,6 @@
                     walkFrame: player.walkFrame
                 });
             }
-
-            // READ TYPED TEXT FROM THE HIDDEN MOBILE INPUT
-            mobileKeyboardInput.addEventListener('input', (e) => {
-                const val = mobileKeyboardInput.value;
-                if (showPasswordPrompt && activeField === 'password') {
-                    passwordInput = val;
-                } else if (mode === 'create') {
-                    if (activeField === 'createQuestion') newQuestionText = val;
-                    else if (activeField === 'createAnswer') newAnswerText = val;
-                } else if (mode === 'answer' && activeField === 'userAnswer') {
-                    userAnswer = val;
-                }
-            });
 
             loadQuestion(0);
             canvas.addEventListener('click', handleClick);
