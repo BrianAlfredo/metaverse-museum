@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2D Metaverse Museum · Multiplayer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #0a0f1e, #1a1f30);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .game-container {
+            background: #0f1322;
+            border-radius: 40px;
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(0, 255, 255, 0.2);
+            border: 2px solid #2f3b5c;
+            max-width: 100vw;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 28px;
+            box-shadow: 0 0 40px #00ccff33, 0 0 15px #7a4aff33;
+            cursor: crosshair;
+            width: 1400px;
+            height: 800px;
+            max-width: 95vw;
+            max-height: 70vh;
+            background: #101624;
+            touch-action: none;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            color: #b0e0ff;
+            font-weight: bold;
+            padding: 0 12px;
+            text-shadow: 0 0 8px #00a6ff;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .mode-badge {
+            background: #1e2740;
+            padding: 8px 22px;
+            border-radius: 40px;
+            border: 1px solid #3e5a8c;
+            box-shadow: inset 0 0 10px #00b7ff33;
+            letter-spacing: 1px;
+            color: #b3e4ff;
+            font-size: 0.9rem;
+        }
+
+        .hint {
+            color: #7a8bb0;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        .player-count {
+            background: #1e2740;
+            padding: 8px 16px;
+            border-radius: 40px;
+            border: 1px solid #3e5a8c;
+            color: #b3e4ff;
+            font-size: 0.85rem;
+        }
+
+        /* ===== START SCREEN ===== */
+        .start-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(145deg, #0a0f1e, #1a1f30);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .start-screen .logo {
+            font-size: 2.6rem;
+            font-weight: bold;
+            color: #b3e4ff;
+            text-shadow: 0 0 20px #00a6ff, 0 0 40px #00a6ff44;
+            margin-bottom: 4px;
+            letter-spacing: 3px;
+            text-align: center;
+        }
+
+        .start-screen .subtitle {
+            color: #7a8bb0;
+            font-size: 0.95rem;
+            margin-bottom: 22px;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        .char-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .char-preview {
+            background: #0e1424;
+            border: 2px solid #2e4a72;
+            border-radius: 20px;
+            padding: 8px;
+            box-shadow: 0 0 30px #00ccff22;
+            margin-bottom: 12px;
+        }
+
+        .char-preview canvas {
+            display: block;
+            border-radius: 12px;
+            width: 90px;
+            height: 120px;
+        }
+
+        .char-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 460px;
+        }
+
+        .char-option {
+            background: #0e1424;
+            border: 2px solid #2e4a72;
+            border-radius: 14px;
+            padding: 4px;
+            cursor: pointer;
+            transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+            touch-action: manipulation;
+        }
+
+        .char-option canvas {
+            display: block;
+            border-radius: 10px;
+            width: 48px;
+            height: 64px;
+        }
+
+        .char-option:hover {
+            border-color: #00a6ff;
+            transform: translateY(-2px);
+        }
+
+        .char-option.selected {
+            border-color: #00ffcc;
+            box-shadow: 0 0 18px #00ffcc88, inset 0 0 10px #00ffcc33;
+            transform: translateY(-2px);
+        }
+
+        .name-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 4px;
+        }
+
+        .input-box {
+            background: #0e1424;
+            border: 3px solid #2e4a72;
+            border-radius: 16px;
+            padding: 2px;
+            box-shadow: 0 0 30px #00ccff22;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-box:focus-within {
+            border-color: #00a6ff;
+            box-shadow: 0 0 40px #00ccff44;
+        }
+
+        .input-box input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #ecf5ff;
+            font-size: 1.3rem;
+            padding: 12px 22px;
+            width: 280px;
+            max-width: 70vw;
+            text-align: center;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            letter-spacing: 2px;
+        }
+
+        .input-box input::placeholder {
+            color: #4a5a7a;
+            font-size: 1rem;
+            letter-spacing: 1px;
+        }
+
+        .char-count {
+            color: #7a8bb0;
+            font-size: 0.8rem;
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        .error-msg {
+            color: #ff5577;
+            font-size: 0.85rem;
+            margin-top: 4px;
+            height: 20px;
+            text-align: center;
+            text-shadow: 0 0 10px #ff557744;
+        }
+
+        .enter-btn {
+            margin-top: 16px;
+            background: linear-gradient(135deg, #1e3a5f, #2a4a7f);
+            border: 2px solid #00a6ff;
+            border-radius: 40px;
+            color: #b3e4ff;
+            font-size: 1.15rem;
+            font-weight: bold;
+            padding: 13px 48px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            box-shadow: 0 0 30px #00ccff44;
+            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+            touch-action: manipulation;
+        }
+
+        .enter-btn:hover {
+            background: linear-gradient(135deg, #2a4a7f, #3a5a9f);
+            box-shadow: 0 0 50px #00ccff88;
+            transform: translateY(-2px);
+        }
+
+        .enter-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 0 20px #00ccff44;
+        }
+
+        .enter-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* ===== CHAT UI ===== */
+        .chat-panel {
+            position: absolute;
+            top: 70px;
+            left: 30px;
+            width: 300px;
+            max-width: 42vw;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            pointer-events: auto;
+            transition: width 0.2s, height 0.2s;
+        }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0e1424cc;
+            border: 2px solid #2e4a72;
+            border-radius: 12px 12px 0 0;
+            padding: 4px 10px;
+            color: #b0e0ff;
+            font-size: 0.8rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            backdrop-filter: blur(4px);
+        }
+
+        .chat-header .chat-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .chat-header .minimize-btn {
+            background: #1e3a5f;
+            border: 1px solid #3e5a8c;
+            border-radius: 6px;
+            color: #b3e4ff;
+            font-size: 0.7rem;
+            font-weight: bold;
+            padding: 2px 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+            touch-action: manipulation;
+        }
+
+        .chat-header .minimize-btn:hover {
+            background: #2a4a7f;
+        }
+
+        .chat-body {
+            display: flex;
+            flex-direction: column;
+            transition: opacity 0.2s;
+        }
+
+        .chat-panel.minimized {
+            width: 120px;
+        }
+
+        .chat-panel.minimized .chat-body {
+            display: none;
+        }
+
+        .chat-panel.minimized .chat-header {
+            border-radius: 12px;
+        }
+
+        .chat-log {
+            background: #0a0f1ecc;
+            border-left: 2px solid #2e4a72;
+            border-right: 2px solid #2e4a72;
+            padding: 8px 10px;
+            height: 180px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            color: #b0e0ff;
+            box-shadow: 0 0 20px #00000088;
+            scrollbar-width: thin;
+            scrollbar-color: #3e5a8c #0a0f1e;
+            backdrop-filter: blur(4px);
+        }
+
+        .chat-log::-webkit-scrollbar { width: 6px; }
+        .chat-log::-webkit-scrollbar-track { background: #0a0f1e; border-radius: 6px; }
+        .chat-log::-webkit-scrollbar-thumb { background: #3e5a8c; border-radius: 6px; }
+
+        .chat-log .chat-line {
+            margin-bottom: 4px;
+            line-height: 1.3;
+            word-wrap: break-word;
+        }
+
+        .chat-log .chat-name {
+            font-weight: bold;
+            color: #7affaa;
+        }
+
+        .chat-log .chat-name.self {
+            color: #ffddaa;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .chat-input-row input {
+            flex: 1;
+            background: #0a0f1ecc;
+            border: 2px solid #2e4a72;
+            border-radius: 12px;
+            padding: 8px 12px;
+            color: #ecf5ff;
+            font-size: 0.85rem;
+            outline: none;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-width: 0;
+            backdrop-filter: blur(4px);
+        }
+
+        .chat-input-row input:focus {
+            border-color: #00a6ff;
+            box-shadow: 0 0 15px #00ccff44;
+        }
+
+        .chat-input-row button {
+            background: #1e3a5f;
+            border: 2px solid #00a6ff;
+            border-radius: 12px;
+            color: #b3e4ff;
+            font-weight: bold;
+            padding: 0 14px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.15s;
+            touch-action: manipulation;
+        }
+
+        .chat-input-row button:hover {
+            background: #2a4a7f;
+        }
+
+        /* ===== TOUCH CONTROLS ===== */
+        .touch-controls {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .touch-controls .dpad {
+            position: absolute;
+            bottom: 10px;
+            left: 20px;
+            width: 150px;
+            height: 150px;
+            pointer-events: auto;
+        }
+
+        .touch-controls .dpad button {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: #1e3a5fcc;
+            border: 2px solid #00a6ff;
+            border-radius: 12px;
+            color: #b3e4ff;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            touch-action: none;
+            box-shadow: 0 0 15px #00ccff44;
+            transition: background 0.1s;
+        }
+
+        .touch-controls .dpad button:active {
+            background: #2e5a8fcc;
+            box-shadow: 0 0 25px #00ccffaa;
+        }
+
+        .touch-controls .dpad .up { top: 0; left: 50px; }
+        .touch-controls .dpad .down { bottom: 0; left: 50px; }
+        .touch-controls .dpad .left { top: 50px; left: 0; }
+        .touch-controls .dpad .right { top: 50px; right: 0; }
+
+        .touch-controls .action-btns {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 12px;
+            pointer-events: auto;
+        }
+
+        .touch-controls .action-btns button {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: #1e3a5fcc;
+            border: 2px solid #00a6ff;
+            color: #b3e4ff;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            touch-action: none;
+            box-shadow: 0 0 15px #00ccff44;
+            transition: background 0.1s;
+        }
+
+        .touch-controls .action-btns button:active {
+            background: #2e5a8fcc;
+            box-shadow: 0 0 25px #00ccffaa;
+        }
+
+        @media (max-width: 900px) {
+            .game-container { padding: 12px; border-radius: 24px; }
+            canvas { max-width: 98vw; max-height: 62vh; }
+            .touch-controls { display: block; }
+            .start-screen .logo { font-size: 1.9rem; }
+            .chat-panel { top: 55px; left: 12px; width: 230px; max-width: 55vw; }
+            .chat-log { height: 120px; font-size: 0.72rem; }
+        }
+
+        @media (max-width: 600px) {
+            canvas { max-height: 52vh; }
+            .touch-controls .dpad { width: 120px; height: 120px; left: 10px; bottom: 5px; }
+            .touch-controls .dpad button { width: 40px; height: 40px; font-size: 16px; }
+            .touch-controls .dpad .up { left: 40px; }
+            .touch-controls .dpad .down { left: 40px; }
+            .touch-controls .dpad .left { top: 40px; }
+            .touch-controls .dpad .right { top: 40px; right: 0; }
+            .touch-controls .action-btns button { width: 55px; height: 55px; font-size: 12px; }
+            .input-box input { width: 220px; font-size: 1.05rem; padding: 10px 16px; }
+            .enter-btn { font-size: 1rem; padding: 11px 34px; }
+            .char-options { max-width: 320px; }
+            .char-option canvas { width: 40px; height: 54px; }
+            .chat-panel { width: 190px; max-width: 50vw; top: 48px; }
+            .chat-log { height: 95px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== START SCREEN ===== -->
+<div class="start-screen" id="startScreen">
+    <div class="logo">🏛️ METAVERSE MUSEUM</div>
+    <div class="subtitle">Choose your character & enter your name</div>
+
+    <div class="char-stage">
+        <div class="char-preview">
+            <canvas id="charPreview" width="90" height="120"></canvas>
+        </div>
+        <div class="char-options" id="charOptions"></div>
+    </div>
+
+    <div class="name-section">
+        <div class="input-box">
+            <input type="text" id="nameInput" placeholder="Your name..." maxlength="10" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="char-count"><span id="charCount">0</span> / 10 characters</div>
+        <div class="error-msg" id="errorMsg"></div>
+        <button class="enter-btn" id="enterBtn">ENTER MUSEUM</button>
+    </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div class="game-container" id="gameContainer" style="display:none;">
+    <canvas id="gameCanvas" width="1400" height="800"></canvas>
+
+    <div class="chat-panel" id="chatPanel">
+        <div class="chat-header">
+            <span class="chat-title">💬 CHAT</span>
+            <button class="minimize-btn" id="chatToggleBtn">▼ MIN</button>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="chat-log" id="chatLog"></div>
+            <div class="chat-input-row">
+                <input type="text" id="chatInput" placeholder="Say something..." maxlength="80" autocomplete="off" spellcheck="false">
+                <button id="chatSendBtn">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <span class="mode-badge" id="modeDisplay">🚶 EXPLORE · WASD to move</span>
+        <span class="player-count" id="playerCount">👥 1 player</span>
+        <span class="hint" id="connStatus">🔌 connecting...</span>
+    </div>
+</div>
+
+<div class="touch-controls" id="touchControls" style="display:none;">
+    <div class="dpad">
+        <button class="up" id="btnUp">▲</button>
+        <button class="down" id="btnDown">▼</button>
+        <button class="left" id="btnLeft">◀</button>
+        <button class="right" id="btnRight">▶</button>
+    </div>
+    <div class="action-btns">
+        <button id="btnInteract">💬<br>E</button>
+    </div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+    (function() {
+        // ============================================================
+        //  START SCREEN
+        // ============================================================
+        const startScreen = document.getElementById('startScreen');
+        const gameContainer = document.getElementById('gameContainer');
+        const nameInput = document.getElementById('nameInput');
+        const charCount = document.getElementById('charCount');
+        const errorMsg = document.getElementById('errorMsg');
+        const enterBtn = document.getElementById('enterBtn');
+        const charOptionsEl = document.getElementById('charOptions');
+        const charPreview = document.getElementById('charPreview');
+        const charPreviewCtx = charPreview.getContext('2d');
+        const touchControls = document.getElementById('touchControls');
+
+        let playerName = '';
+        let selectedColor = '#6a9eff';
+        let selectedAccent = '#3a5a9a';
+        let selectedGender = 'male'; 
+
+        const CHARACTERS = [
+            { color: '#6a9eff', accent: '#3a5a9a', label: 'Blue', gender: 'male' },
+            { color: '#ff6b6b', accent: '#9a3a3a', label: 'Red', gender: 'male' },
+            { color: '#7affaa', accent: '#3a9a5a', label: 'Green', gender: 'male' },
+            { color: '#c9a0ff', accent: '#7a4aff', label: 'Purple', gender: 'male' },
+            { color: '#ffb86a', accent: '#b06a2a', label: 'Orange', gender: 'male' },
+            { color: '#ff7ad0', accent: '#9a3a7a', label: 'Pink', gender: 'female' },
+            { color: '#ffe066', accent: '#b09a2a', label: 'Yellow', gender: 'female' },
+            { color: '#66e0ff', accent: '#2a8ab0', label: 'Cyan', gender: 'female' },
+            { color: '#ff9f43', accent: '#b05a1a', label: 'Peach', gender: 'female' }
+        ];
+
+        CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+            if (w < 2 * r) r = w / 2;
+            if (h < 2 * r) r = h / 2;
+            this.moveTo(x + r, y);
+            this.lineTo(x + w - r, y);
+            this.quadraticCurveTo(x + w, y, x + w, y + r);
+            this.lineTo(x + w, y + h - r);
+            this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            this.lineTo(x + r, y + h);
+            this.quadraticCurveTo(x, y + h, x, y + h - r);
+            this.lineTo(x, y + r);
+            this.quadraticCurveTo(x, y, x + r, y);
+            this.closePath();
+            return this;
+        };
+
+        function drawMiniHuman(c, x, y, w, h, color, accent, gender) {
+            const cx = x + w / 2;
+            const skinColor = '#ffdbb5';
+            const hairColor = gender === 'female' ? '#6a3a2a' : '#2a1a0a';
+            
+            c.fillStyle = accent;
+            c.fillRect(x + w * 0.22, y + h * 0.72, w * 0.18, h * 0.28);
+            c.fillRect(x + w * 0.60, y + h * 0.72, w * 0.18, h * 0.28);
+            c.fillStyle = '#1a1a2a';
+            c.fillRect(x + w * 0.18, y + h * 0.94, w * 0.24, h * 0.06);
+            c.fillRect(x + w * 0.58, y + h * 0.94, w * 0.24, h * 0.06);
+            
+            c.fillStyle = color;
+            c.beginPath();
+            if (gender === 'female') {
+                c.moveTo(x + w * 0.20, y + h * 0.30);
+                c.lineTo(x + w * 0.80, y + h * 0.30);
+                c.lineTo(x + w * 0.84, y + h * 0.74);
+                c.lineTo(x + w * 0.16, y + h * 0.74);
+                c.closePath();
+            } else {
+                c.roundRect(x + w * 0.14, y + h * 0.30, w * 0.72, h * 0.44, w * 0.12);
+            }
+            c.fill();
+            
+            c.fillStyle = accent;
+            c.fillRect(x + w * 0.16, y + h * 0.48, w * 0.68, h * 0.08);
+            
+            c.fillStyle = color;
+            c.beginPath(); c.roundRect(x - w * 0.04, y + h * 0.34, w * 0.18, h * 0.36, w * 0.08); c.fill();
+            c.beginPath(); c.roundRect(x + w * 0.86, y + h * 0.34, w * 0.18, h * 0.36, w * 0.08); c.fill();
+            
+            c.fillStyle = skinColor;
+            c.beginPath(); c.arc(x + w * 0.04, y + h * 0.72, w * 0.09, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(x + w * 0.96, y + h * 0.72, w * 0.09, 0, Math.PI * 2); c.fill();
+            
+            c.fillStyle = skinColor;
+            c.fillRect(cx - w * 0.08, y + h * 0.24, w * 0.16, h * 0.08);
+            
+            c.fillStyle = skinColor;
+            c.beginPath();
+            if (gender === 'female') {
+                c.ellipse(cx, y + h * 0.20, w * 0.26, h * 0.16, 0, 0, Math.PI * 2);
+            } else {
+                c.ellipse(cx, y + h * 0.20, w * 0.30, h * 0.17, 0, 0, Math.PI * 2);
+            }
+            c.fill();
+
+            c.fillStyle = hairColor;
+            if (gender === 'female') {
+                c.beginPath();
+                c.ellipse(cx, y + h * 0.12, w * 0.32, h * 0.14, 0, Math.PI, 0);
+                c.fill();
+                c.fillRect(cx - w * 0.32, y + h * 0.12, w * 0.08, h * 0.18);
+                c.fillRect(cx + w * 0.24, y + h * 0.12, w * 0.08, h * 0.18);
+            } else {
+                c.beginPath(); c.ellipse(cx, y + h * 0.09, w * 0.30, h * 0.12, 0, Math.PI, 0); c.fill();
+            }
+
+            if (gender === 'female') {
+                c.fillStyle = '#ffffff';
+                c.beginPath(); c.ellipse(cx - w * 0.10, y + h * 0.20, w * 0.06, h * 0.05, 0, 0, Math.PI * 2); c.fill();
+                c.beginPath(); c.ellipse(cx + w * 0.10, y + h * 0.20, w * 0.06, h * 0.05, 0, 0, Math.PI * 2); c.fill();
+                
+                c.fillStyle = '#1a1a2a';
+                c.beginPath(); c.arc(cx - w * 0.10, y + h * 0.20, w * 0.03, 0, Math.PI * 2); c.fill();
+                c.beginPath(); c.arc(cx + w * 0.10, y + h * 0.20, w * 0.03, 0, Math.PI * 2); c.fill();
+                
+                c.strokeStyle = '#1a1a2a'; c.lineWidth = Math.max(1, w * 0.02);
+                c.beginPath(); c.moveTo(cx - w * 0.16, y + h * 0.18); c.lineTo(cx - w * 0.14, y + h * 0.16); c.stroke();
+                c.beginPath(); c.moveTo(cx + w * 0.16, y + h * 0.18); c.lineTo(cx + w * 0.14, y + h * 0.16); c.stroke();
+
+                c.strokeStyle = '#ff5577'; c.lineWidth = Math.max(1, w * 0.03);
+                c.beginPath(); c.arc(cx, y + h * 0.24, w * 0.06, 0.1, Math.PI - 0.1); c.stroke();
+            } else {
+                c.fillStyle = '#1a1a2a';
+                c.beginPath(); c.arc(cx - w * 0.11, y + h * 0.20, w * 0.05, 0, Math.PI * 2); c.fill();
+                c.beginPath(); c.arc(cx + w * 0.11, y + h * 0.20, w * 0.05, 0, Math.PI * 2); c.fill();
+                c.strokeStyle = '#8a4a3a'; c.lineWidth = Math.max(1, w * 0.03);
+                c.beginPath(); c.arc(cx, y + h * 0.26, w * 0.08, 0.1, Math.PI - 0.1); c.stroke();
+            }
+        }
+
+        function drawPreview() {
+            charPreviewCtx.clearRect(0, 0, charPreview.width, charPreview.height);
+            drawMiniHuman(charPreviewCtx, 5, 5, 80, 110, selectedColor, selectedAccent, selectedGender);
+        }
+
+        function buildCharacterOptions() {
+            charOptionsEl.innerHTML = '';
+            CHARACTERS.forEach((ch, i) => {
+                const tile = document.createElement('div');
+                tile.className = 'char-option' + (ch.color === selectedColor ? ' selected' : '');
+                tile.dataset.index = i;
+
+                const cvs = document.createElement('canvas');
+                cvs.width = 48;
+                cvs.height = 64;
+                const c = cvs.getContext('2d');
+                drawMiniHuman(c, 3, 3, 42, 58, ch.color, ch.accent, ch.gender);
+                tile.appendChild(cvs);
+
+                tile.addEventListener('click', () => {
+                    selectedColor = ch.color;
+                    selectedAccent = ch.accent;
+                    selectedGender = ch.gender;
+                    document.querySelectorAll('.char-option').forEach(t => t.classList.remove('selected'));
+                    tile.classList.add('selected');
+                    drawPreview();
+                });
+
+                charOptionsEl.appendChild(tile);
+            });
+        }
+
+        function validateName(name) {
+            if (name.length === 0) return 'Please enter a name.';
+            if (name.length > 10) return 'Name must be 10 characters or less.';
+            if (!/^[a-zA-Z0-9_ ]+$/.test(name)) return 'Only letters, numbers, spaces, and underscores allowed.';
+            return null;
+        }
+
+        function updateNameUI() {
+            const val = nameInput.value;
+            const trimmed = val.trim();
+            charCount.textContent = val.length;
+            charCount.style.color = val.length > 10 ? '#ff5577' : '#7a8bb0';
+            const error = validateName(trimmed);
+            if (trimmed.length > 0 && error) {
+                errorMsg.textContent = error;
+                enterBtn.disabled = true;
+            } else if (trimmed.length > 0 && !error) {
+                errorMsg.textContent = '';
+                enterBtn.disabled = false;
+            } else {
+                errorMsg.textContent = '';
+                enterBtn.disabled = true;
+            }
+        }
+
+        function startGame() {
+            const trimmed = nameInput.value.trim();
+            const error = validateName(trimmed);
+            if (error) { errorMsg.textContent = error; return; }
+            playerName = trimmed;
+            startScreen.style.display = 'none';
+            gameContainer.style.display = 'block';
+            if (window.innerWidth <= 900) touchControls.style.display = 'block';
+            initGame(playerName, selectedColor, selectedAccent, selectedGender);
+        }
+
+        nameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!enterBtn.disabled) startGame();
+            }
+        });
+        nameInput.addEventListener('input', updateNameUI);
+        enterBtn.addEventListener('click', startGame);
+
+        buildCharacterOptions();
+        drawPreview();
+        updateNameUI();
+
+        // ============================================================
+        //  MAIN GAME
+        // ============================================================
+        function initGame(playerName, playerColor, playerAccent, playerGender) {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const modeDisplay = document.getElementById('modeDisplay');
+            const playerCountEl = document.getElementById('playerCount');
+            const connStatusEl = document.getElementById('connStatus');
+
+            const chatLogEl = document.getElementById('chatLog');
+            const chatInput = document.getElementById('chatInput');
+            const chatSendBtn = document.getElementById('chatSendBtn');
+            const chatPanel = document.getElementById('chatPanel');
+            const chatToggleBtn = document.getElementById('chatToggleBtn');
+
+            let chatMinimized = false;
+            chatToggleBtn.addEventListener('click', () => {
+                chatMinimized = !chatMinimized;
+                if (chatMinimized) {
+                    chatPanel.classList.add('minimized');
+                    chatToggleBtn.textContent = '▲ MAX';
+                    chatInput.blur();
+                } else {
+                    chatPanel.classList.remove('minimized');
+                    chatToggleBtn.textContent = '▼ MIN';
+                }
+            });
+
+            const SERVER_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                ? 'http://localhost:3000'
+                : window.location.origin;
+
+            let socket = null;
+            let isMultiplayer = false;
+            let myPlayerId = null;
+            let remotePlayers = {};
+            let lastNetworkUpdate = 0;
+            const NETWORK_RATE = 50;
+
+            const CREATE_PASSWORD = '000000';
+            let isCreateUnlocked = false;
+            let showPasswordPrompt = false;
+            let passwordInput = '';
+            let passwordError = '';
+
+            let quizQuestions = [];
+            let hasReceivedQuestions = false; 
+            let currentQuestionIndex = 0;
+            let questionAnswers = {};
+            let questionResults = {};
+            let quizScore = 0;
+            let editingIndex = -1;
+            
+            let isQuizComplete = false; 
+            let isPerfectScore = false;
+
+            let mode = 'explore';
+            let currentQuestion = '';
+            let correctAnswer = '';
+            let userAnswer = '';
+
+            let newQuestionText = '';
+            let newAnswerText = '';
+
+            let activeNPC = null;
+            let dialogueText = '';
+            let dialogueTimer = 0;
+            let dialogueFinished = false;
+            let pendingAction = null;
+
+            let activeField = null;
+            let cursorVisible = true;
+            let cursorInterval = null;
+            let feedback = { text: '', color: '#ffffff', timer: 0 };
+
+            const player = {
+                x: 700, y: 400, w: 36, h: 56, speed: 4.5,
+                facing: 'down', walkFrame: 0, walkTimer: 0,
+                name: playerName, color: playerColor, accent: playerAccent, gender: playerGender
+            };
+
+            const WORLD_W = 1400;
+            const WORLD_H = 800;
+
+            const npcs = [
+                {
+                    id: 'creator', name: 'Creator', x: 240, y: 200, w: 36, h: 56,
+                    color: '#6a9eff', accent: '#3a5a9a', facing: 'down', gender: 'male',
+                    isWing: true, wingType: 'create',
+                    dialogue: [
+                        "Welcome to the Creator station!",
+                        "This area is password protected.",
+                        "Only authorized curators can create or edit questions.",
+                        "If you have the password, you can unlock it."
+                    ],
+                    dialogueIndex: 0, bobTimer: 0
+                },
+                {
+                    id: 'questionAnswer', name: 'Question Answer', x: 320, y: 620, w: 36, h: 56,
+                    color: '#7affaa', accent: '#3a9a5a', facing: 'up', gender: 'female',
+                    isWing: true, wingType: 'answer',
+                    dialogue: [
+                        "Welcome to the Question Answer station!",
+                        "This is where you answer the questions created by the Creator.",
+                        "I'll take you to the quiz station now.",
+                        "Good luck, scholar!"
+                    ],
+                    dialogueIndex: 0, bobTimer: 0.5
+                },
+                { id: 'sage', name: 'Curator Sage', x: 500, y: 620, w: 36, h: 56, color: '#c9a0ff', accent: '#7a4aff', facing: 'right', gender: 'female',
+                  dialogue: ["Welcome to the Metaverse Museum!", "The Creator station is northwest. It's password protected!", "The Question Answer station is southwest. Answer questions there!", "Remember: press E to talk to anyone."], dialogueIndex: 0, bobTimer: 0 },
+                { id: 'scholar', name: 'Curator Scholar', x: 1120, y: 200, w: 36, h: 56, color: '#ffb86a', accent: '#b06a2a', facing: 'left', gender: 'male',
+                  dialogue: ["Ah, a fellow knowledge seeker!", "I've been studying the ancient texts of the Metaverse.", "The Question Answer station will quiz you on questions from the Creator.", "Just walk up and press E to chat."], dialogueIndex: 0, bobTimer: 1.2 },
+                { id: 'guide', name: 'Museum Guide', x: 700, y: 140, w: 36, h: 56, color: '#ff7ad0', accent: '#9a3a7a', facing: 'down', gender: 'female',
+                  dialogue: ["Hey there! I'm the Museum Guide.", "Create questions at the Creator station (password needed).", "Then answer them at the Question Answer station.", "Use WASD or the D-pad to move around.", "Press E or the interact button near an NPC."], dialogueIndex: 0, bobTimer: 2.5 },
+                { id: 'historian', name: 'Historian', x: 400, y: 200, w: 36, h: 56, color: '#ff6b6b', accent: '#9a3a3a', facing: 'down', gender: 'male',
+                  dialogue: ["Welcome, traveler!", "This wing holds the oldest artifacts.", "Be sure to visit the Creator and Question Answer stations.", "Knowledge is the greatest treasure."], dialogueIndex: 0, bobTimer: 0.8 },
+                { id: 'artist', name: 'Artist', x: 1000, y: 650, w: 36, h: 56, color: '#ffe066', accent: '#b09a2a', facing: 'up', gender: 'female',
+                  dialogue: ["Ah, the colors of the metaverse!", "I painted the murals you see around.", "The Creator station will help you make questions.", "Art and knowledge go hand in hand."], dialogueIndex: 0, bobTimer: 1.8 }
+            ];
+
+            const keys = {};
+
+            const decorations = [
+                { type: 'pillar', x: 60, y: 60, w: 30, h: 80 }, { type: 'pillar', x: 1310, y: 60, w: 30, h: 80 },
+                { type: 'pillar', x: 60, y: 660, w: 30, h: 80 }, { type: 'pillar', x: 1310, y: 660, w: 30, h: 80 },
+                { type: 'pillar', x: 660, y: 60, w: 30, h: 80 }, { type: 'pillar', x: 710, y: 660, w: 30, h: 80 },
+                { type: 'painting', x: 450, y: 40, w: 100, h: 70, color: '#ff6b6b' },
+                { type: 'painting', x: 650, y: 40, w: 100, h: 70, color: '#4ecdc4' },
+                { type: 'painting', x: 850, y: 40, w: 100, h: 70, color: '#ffe66d' },
+                { type: 'painting', x: 450, y: 700, w: 100, h: 70, color: '#a78bfa' },
+                { type: 'painting', x: 850, y: 700, w: 100, h: 70, color: '#ff9f43' },
+                { type: 'statue', x: 450, y: 380, w: 30, h: 50 }, { type: 'statue', x: 930, y: 380, w: 30, h: 50 },
+                { type: 'statue', x: 380, y: 300, w: 30, h: 50 }, { type: 'statue', x: 1000, y: 300, w: 30, h: 50 },
+                { type: 'bench', x: 300, y: 400, w: 80, h: 20 }, { type: 'bench', x: 1000, y: 450, w: 80, h: 20 },
+                { type: 'bench', x: 600, y: 580, w: 80, h: 20 },
+                { type: 'plant', x: 200, y: 300, w: 25, h: 35 }, { type: 'plant', x: 1150, y: 600, w: 25, h: 35 },
+                { type: 'plant', x: 550, y: 200, w: 25, h: 35 }, { type: 'plant', x: 850, y: 500, w: 25, h: 35 },
+                { type: 'plant', x: 1200, y: 350, w: 25, h: 35 },
+                { type: 'pedestal', x: 350, y: 180, w: 40, h: 30 }, { type: 'pedestal', x: 1000, y: 180, w: 40, h: 30 },
+                { type: 'pedestal', x: 600, y: 500, w: 40, h: 30 },
+                { type: 'chandelier', x: 350, y: 80 }, { type: 'chandelier', x: 700, y: 80 },
+                { type: 'chandelier', x: 1050, y: 80 }, { type: 'chandelier', x: 500, y: 80 },
+                { type: 'chandelier', x: 900, y: 80 }
+            ];
+
+            function playerNearNPC(npc) {
+                const dx = (player.x + player.w / 2) - (npc.x + npc.w / 2);
+                const dy = (player.y + player.h / 2) - (npc.y + npc.h / 2);
+                return Math.sqrt(dx * dx + dy * dy) < 70;
+            }
+            function nearestNPC() {
+                let nearest = null, minDist = 70;
+                for (const npc of npcs) {
+                    const dx = (player.x + player.w / 2) - (npc.x + npc.w / 2);
+                    const dy = (player.y + player.h / 2) - (npc.y + npc.h / 2);
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < minDist) { minDist = dist; nearest = npc; }
+                }
+                return nearest;
+            }
+
+            function loadQuestion(index) {
+                if (quizQuestions.length === 0) {
+                    currentQuestion = ''; correctAnswer = ''; userAnswer = ''; currentQuestionIndex = 0; return;
+                }
+                if (index < 0) index = 0;
+                if (index >= quizQuestions.length) index = quizQuestions.length - 1;
+                currentQuestionIndex = index;
+                currentQuestion = quizQuestions[index].question;
+                correctAnswer = quizQuestions[index].answer;
+                userAnswer = questionAnswers[index] || '';
+            }
+            function saveAnswer() { if (userAnswer.trim() !== '') questionAnswers[currentQuestionIndex] = userAnswer; }
+            
+            function checkAnswer() {
+                if (quizQuestions.length === 0) { feedback = { text: '⚠️ No questions yet. Create some with the Creator!', color: '#ffaa33', timer: 160 }; return; }
+                if (!userAnswer.trim()) { feedback = { text: '✏️ Type your answer first!', color: '#ffaa33', timer: 100 }; return; }
+                
+                const isCorrect = userAnswer.trim().toLowerCase() === correctAnswer.trim().toLowerCase();
+                
+                if (isCorrect) {
+                    if (questionResults[currentQuestionIndex] !== 'correct') { 
+                        questionResults[currentQuestionIndex] = 'correct'; 
+                        quizScore++; 
+                    }
+                    questionAnswers[currentQuestionIndex] = userAnswer;
+                    
+                    // If this was the last question, instantly finish
+                    if (currentQuestionIndex === quizQuestions.length - 1) {
+                        isQuizComplete = true;
+                        isPerfectScore = (quizScore === quizQuestions.length);
+                    } else {
+                        feedback = { text: '✅ CORRECT! The museum approves.', color: '#33ffaa', timer: 130 };
+                    }
+                } else {
+                    if (questionResults[currentQuestionIndex] === 'correct') quizScore--;
+                    questionResults[currentQuestionIndex] = 'wrong';
+                    questionAnswers[currentQuestionIndex] = userAnswer;
+                    feedback = { text: `❌ Wrong. Correct: "${correctAnswer}"`, color: '#ff5577', timer: 150 };
+                }
+            }
+
+            function goToQuestion(index) {
+                if (quizQuestions.length === 0) return;
+                if (index < 0 || index >= quizQuestions.length) return;
+                saveAnswer(); loadQuestion(index); feedback = { text: '', color: '#ffffff', timer: 0 };
+            }
+
+            // This is only used if they click "Next" manually
+            function nextQuestion() {
+                if (quizQuestions.length === 0) { feedback = { text: 'No questions available.', color: '#ffaa33', timer: 100 }; return; }
+                if (currentQuestionIndex < quizQuestions.length - 1) {
+                    goToQuestion(currentQuestionIndex + 1);
+                } else {
+                    isQuizComplete = true; 
+                    isPerfectScore = (quizScore === quizQuestions.length);
+                }
+            }
+            function prevQuestion() { if (currentQuestionIndex > 0) goToQuestion(currentQuestionIndex - 1); }
+            
+            function resetQuiz() {
+                questionAnswers = {}; questionResults = {}; quizScore = 0; currentQuestionIndex = 0;
+                isQuizComplete = false; isPerfectScore = false;
+                if (quizQuestions.length > 0) loadQuestion(0);
+                else { currentQuestion = ''; correctAnswer = ''; userAnswer = ''; }
+                feedback = { text: 'Quiz reset!', color: '#88aaff', timer: 100 };
+            }
+
+            function submitCreatedQuestion() {
+                if (!isCreateUnlocked) { feedback = { text: '🔒 Password required. Unlock the Creator first.', color: '#ffaa33', timer: 160 }; return; }
+                if (!newQuestionText.trim()) { feedback = { text: '✏️ Please type a question first!', color: '#ffaa33', timer: 100 }; return; }
+                if (!newAnswerText.trim()) { feedback = { text: '✏️ Please set the correct answer!', color: '#ffaa33', timer: 100 }; return; }
+                
+                const qData = { question: newQuestionText.trim(), answer: newAnswerText.trim() };
+
+                if (editingIndex >= 0) {
+                    quizQuestions[editingIndex] = qData;
+                    if (isMultiplayer && socket && socket.connected) socket.emit('edit-question', { index: editingIndex, question: qData });
+                    feedback = { text: '✅ Question updated!', color: '#33ffaa', timer: 130 };
+                    editingIndex = -1;
+                } else {
+                    quizQuestions.push(qData);
+                    if (quizQuestions.length === 1 && currentQuestion === '') loadQuestion(0);
+                    if (isMultiplayer && socket && socket.connected) socket.emit('add-question', qData);
+                    feedback = { text: `✅ Question added!`, color: '#33ffaa', timer: 130 };
+                }
+                newQuestionText = ''; newAnswerText = '';
+            }
+
+            function editQuestion(index) {
+                if (!isCreateUnlocked) { feedback = { text: '🔒 Password required to edit questions.', color: '#ffaa33', timer: 160 }; return; }
+                if (index < 0 || index >= quizQuestions.length) return;
+                editingIndex = index;
+                newQuestionText = quizQuestions[index].question;
+                newAnswerText = quizQuestions[index].answer;
+                activeField = 'createQuestion'; startCursorBlink();
+                feedback = { text: 'Editing question. Press ADD to save changes.', color: '#88aaff', timer: 150 };
+            }
+
+            function deleteQuestion(index) {
+                if (!isCreateUnlocked) { feedback = { text: '🔒 Password required to delete questions.', color: '#ffaa33', timer: 160 }; return; }
+                if (index < 0 || index >= quizQuestions.length) return;
+                
+                quizQuestions.splice(index, 1);
+                if (editingIndex === index) { editingIndex = -1; newQuestionText = ''; newAnswerText = ''; }
+                else if (editingIndex > index) editingIndex--;
+                
+                if (currentQuestionIndex >= quizQuestions.length && quizQuestions.length > 0) currentQuestionIndex = quizQuestions.length - 1;
+                if (quizQuestions.length > 0) loadQuestion(currentQuestionIndex);
+                else { currentQuestion = ''; correctAnswer = ''; userAnswer = ''; currentQuestionIndex = 0; }
+                quizScore = Object.values(questionResults).filter(r => r === 'correct').length;
+                isQuizComplete = false;
+
+                if (isMultiplayer && socket && socket.connected) socket.emit('delete-question', index);
+                feedback = { text: 'Question deleted.', color: '#ffaa66', timer: 90 };
+            }
+
+            function cancelEdit() { editingIndex = -1; newQuestionText = ''; newAnswerText = ''; feedback = { text: 'Edit cancelled.', color: '#88aaff', timer: 60 }; }
+
+            function openPasswordPrompt() { showPasswordPrompt = true; passwordInput = ''; passwordError = ''; activeField = 'password'; startCursorBlink(); }
+            function closePasswordPrompt() { showPasswordPrompt = false; passwordInput = ''; passwordError = ''; activeField = null; }
+            function submitPassword() {
+                if (passwordInput === CREATE_PASSWORD) {
+                    isCreateUnlocked = true; showPasswordPrompt = false; passwordInput = ''; passwordError = '';
+                    feedback = { text: '🔓 Creator unlocked! You can now create & edit questions.', color: '#33ffaa', timer: 200 };
+                    enterMode('create');
+                } else { passwordError = 'Incorrect password. Try again.'; passwordInput = ''; }
+            }
+
+            function appendChatLine(name, text, isSelf) {
+                const line = document.createElement('div');
+                line.className = 'chat-line';
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'chat-name' + (isSelf ? ' self' : '');
+                nameSpan.textContent = name + ': ';
+                line.appendChild(nameSpan);
+                line.appendChild(document.createTextNode(text));
+                chatLogEl.appendChild(line);
+                while (chatLogEl.children.length > 60) chatLogEl.removeChild(chatLogEl.firstChild);
+                chatLogEl.scrollTop = chatLogEl.scrollHeight;
+            }
+            function sendChat() {
+                const text = chatInput.value.trim();
+                if (!text || text.length > 80) return;
+                appendChatLine(playerName, text, true);
+                if (isMultiplayer && socket && socket.connected) socket.emit('chat-message', { name: playerName, text: text });
+                else appendChatLine('System', 'Chat requires server connection.', false);
+                chatInput.value = ''; chatInput.focus();
+            }
+            chatSendBtn.addEventListener('click', sendChat);
+            chatInput.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); sendChat(); } });
+            chatInput.addEventListener('keyup', (e) => e.stopPropagation());
+            chatInput.addEventListener('keypress', (e) => e.stopPropagation());
+
+            function enterMode(newMode) {
+                if (mode === newMode) return;
+                mode = newMode; activeField = null; feedback = { text: '', color: '#ffffff', timer: 0 };
+                if (newMode === 'create') { modeDisplay.textContent = isCreateUnlocked ? '✏️ CREATOR · create & edit questions' : '🔒 CREATOR · password required'; activeNPC = null; }
+                else if (newMode === 'answer') {
+                    modeDisplay.textContent = '📖 QUESTION ANSWER · answer your questions'; activeNPC = null;
+                    if (quizQuestions.length > 0) loadQuestion(currentQuestionIndex);
+                    else { currentQuestion = ''; correctAnswer = ''; userAnswer = ''; }
+                } else if (newMode === 'explore') { modeDisplay.textContent = '🚶 EXPLORE · WASD to move · E to talk'; activeNPC = null; dialogueText = ''; }
+                else if (newMode === 'dialogue') { modeDisplay.textContent = '💬 DIALOGUE · press E or SPACE to continue'; }
+            }
+            function exitToExplore() {
+                if (mode !== 'explore') {
+                    mode = 'explore'; activeField = null; feedback = { text: '', color: '#ffffff', timer: 0 };
+                    activeNPC = null; dialogueText = ''; dialogueFinished = false; pendingAction = null;
+                    showPasswordPrompt = false; passwordInput = ''; passwordError = '';
+                    modeDisplay.textContent = '🚶 EXPLORE · WASD to move · E to talk';
+                }
+            }
+
+            function startDialogue(npc) {
+                if (mode !== 'explore') return;
+                activeNPC = npc; dialogueFinished = false; pendingAction = null;
+                if (npc.isWing) pendingAction = npc.wingType;
+                enterMode('dialogue'); showNextDialogue();
+            }
+            function showNextDialogue() {
+                if (!activeNPC) return;
+                if (dialogueFinished) {
+                    if (pendingAction) {
+                        const action = pendingAction; pendingAction = null; endDialogue();
+                        if (action === 'create') { if (isCreateUnlocked) enterMode('create'); else openPasswordPrompt(); }
+                        else if (action === 'answer') { if (quizQuestions.length > 0) loadQuestion(0); enterMode('answer'); }
+                        return;
+                    }
+                    endDialogue(); return;
+                }
+                const line = activeNPC.dialogue[activeNPC.dialogueIndex];
+                if (line !== undefined) {
+                    dialogueText = line; dialogueTimer = 200;
+                    if (activeNPC.dialogueIndex === activeNPC.dialogue.length - 1) dialogueFinished = true;
+                    activeNPC.dialogueIndex = (activeNPC.dialogueIndex + 1) % activeNPC.dialogue.length;
+                } else endDialogue();
+            }
+            function endDialogue() { activeNPC = null; dialogueText = ''; dialogueFinished = false; pendingAction = null; enterMode('explore'); }
+
+            let createQuestionField = { x: 60, y: 200, w: WORLD_W - 120, h: 60 };
+            let createAnswerField = { x: 60, y: 400, w: WORLD_W - 120, h: 60 };
+            let answerQuestionField = { x: 60, y: 200, w: WORLD_W - 120, h: 60 };
+            let answerInputField = { x: 60, y: 420, w: WORLD_W - 120, h: 60 };
+            let questionListArea = { x: 60, y: 520, w: WORLD_W - 120, h: 180 };
+            let passwordField = { x: WORLD_W / 2 - 200, y: 340, w: 400, h: 60 };
+
+            const buttons = {
+                backBtn: { x: WORLD_W - 160, y: 20, w: 120, h: 46, label: '↩ BACK' },
+                addQuestionBtn: { x: WORLD_W - 260, y: WORLD_H - 80, w: 220, h: 50, label: '➕ ADD / UPDATE' },
+                clearCreateBtn: { x: 40, y: WORLD_H - 80, w: 160, h: 50, label: '🗑 CLEAR FIELDS' },
+                cancelEditBtn: { x: WORLD_W - 450, y: WORLD_H - 80, w: 160, h: 50, label: '✖ CANCEL EDIT' },
+                lockBtn: { x: 40, y: 20, w: 140, h: 46, label: '🔒 LOCK' },
+                checkBtn: { x: WORLD_W - 220, y: WORLD_H - 80, w: 180, h: 50, label: '✔ CHECK' },
+                prevBtn: { x: 60, y: WORLD_H - 150, w: 110, h: 44, label: '◀ PREV' },
+                nextBtn: { x: 190, y: WORLD_H - 150, w: 110, h: 44, label: 'NEXT ▶' },
+                resetBtn: { x: WORLD_W - 220, y: WORLD_H - 150, w: 120, h: 44, label: '↻ RESET' },
+                cancelDialogueBtn: { x: WORLD_W - 250, y: WORLD_H - 200, w: 130, h: 40, label: '✖ CANCEL' },
+                submitPasswordBtn: { x: WORLD_W / 2 - 120, y: 420, w: 240, h: 50, label: '🔓 UNLOCK' },
+                cancelPasswordBtn: { x: WORLD_W / 2 - 120, y: 490, w: 240, h: 44, label: '✖ CANCEL' },
+                retryBtn: { x: WORLD_W / 2 - 160, y: 480, w: 140, h: 50, label: '🔄 RETRY' },
+                exitCongratsBtn: { x: WORLD_W / 2 + 20, y: 480, w: 140, h: 50, label: '🚪 EXIT' }
+            };
+
+            function startCursorBlink() {
+                if (cursorInterval) clearInterval(cursorInterval);
+                cursorVisible = true;
+                cursorInterval = setInterval(() => { cursorVisible = !cursorVisible; }, 500);
+            }
+
+            function handleClick(e) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const mouseX = (e.clientX - rect.left) * scaleX;
+                const mouseY = (e.clientY - rect.top) * scaleY;
+
+                if (mode === 'answer' && isQuizComplete) {
+                    if (mouseX > buttons.retryBtn.x && mouseX < buttons.retryBtn.x + buttons.retryBtn.w &&
+                        mouseY > buttons.retryBtn.y && mouseY < buttons.retryBtn.y + buttons.retryBtn.h) { resetQuiz(); return; }
+                    if (mouseX > buttons.exitCongratsBtn.x && mouseX < buttons.exitCongratsBtn.x + buttons.exitCongratsBtn.w &&
+                        mouseY > buttons.exitCongratsBtn.y && mouseY < buttons.exitCongratsBtn.y + buttons.exitCongratsBtn.h) { exitToExplore(); return; }
+                }
+
+                if (showPasswordPrompt) {
+                    if (mouseX > buttons.submitPasswordBtn.x && mouseX < buttons.submitPasswordBtn.x + buttons.submitPasswordBtn.w &&
+                        mouseY > buttons.submitPasswordBtn.y && mouseY < buttons.submitPasswordBtn.y + buttons.submitPasswordBtn.h) { submitPassword(); return; }
+                    if (mouseX > buttons.cancelPasswordBtn.x && mouseX < buttons.cancelPasswordBtn.x + buttons.cancelPasswordBtn.w &&
+                        mouseY > buttons.cancelPasswordBtn.y && mouseY < buttons.cancelPasswordBtn.y + buttons.cancelPasswordBtn.h) { closePasswordPrompt(); return; }
+                    if (mouseX > passwordField.x && mouseX < passwordField.x + passwordField.w &&
+                        mouseY > passwordField.y && mouseY < passwordField.y + passwordField.h) { activeField = 'password'; startCursorBlink(); return; }
+                    activeField = null; return;
+                }
+
+                if (mode === 'dialogue') {
+                    const cb = buttons.cancelDialogueBtn;
+                    if (mouseX > cb.x && mouseX < cb.x + cb.w && mouseY > cb.y && mouseY < cb.y + cb.h) { endDialogue(); return; }
+                }
+                if (mode === 'explore' || mode === 'dialogue') return;
+
+                if (mouseX > buttons.backBtn.x && mouseX < buttons.backBtn.x + buttons.backBtn.w &&
+                    mouseY > buttons.backBtn.y && mouseY < buttons.backBtn.y + buttons.backBtn.h) { exitToExplore(); return; }
+
+                if (mode === 'create') {
+                    if (mouseX > buttons.lockBtn.x && mouseX < buttons.lockBtn.x + buttons.lockBtn.w &&
+                        mouseY > buttons.lockBtn.y && mouseY < buttons.lockBtn.y + buttons.lockBtn.h) {
+                        isCreateUnlocked = false;
+                        feedback = { text: '🔒 Creator locked. Password required to edit.', color: '#ffaa66', timer: 150 };
+                        exitToExplore(); return;
+                    }
+                    if (!isCreateUnlocked) { feedback = { text: '🔒 Password required.', color: '#ffaa33', timer: 100 }; return; }
+                    if (mouseX > buttons.addQuestionBtn.x && mouseX < buttons.addQuestionBtn.x + buttons.addQuestionBtn.w &&
+                        mouseY > buttons.addQuestionBtn.y && mouseY < buttons.addQuestionBtn.y + buttons.addQuestionBtn.h) { submitCreatedQuestion(); return; }
+                    if (mouseX > buttons.clearCreateBtn.x && mouseX < buttons.clearCreateBtn.x + buttons.clearCreateBtn.w &&
+                        mouseY > buttons.clearCreateBtn.y && mouseY < buttons.clearCreateBtn.y + buttons.clearCreateBtn.h) {
+                        newQuestionText = ''; newAnswerText = ''; editingIndex = -1;
+                        feedback = { text: 'Cleared fields.', color: '#88aaff', timer: 60 }; return;
+                    }
+                    if (editingIndex >= 0) {
+                        if (mouseX > buttons.cancelEditBtn.x && mouseX < buttons.cancelEditBtn.x + buttons.cancelEditBtn.w &&
+                            mouseY > buttons.cancelEditBtn.y && mouseY < buttons.cancelEditBtn.y + buttons.cancelEditBtn.h) { cancelEdit(); return; }
+                    }
+                    if (mouseX > createQuestionField.x && mouseX < createQuestionField.x + createQuestionField.w &&
+                        mouseY > createQuestionField.y && mouseY < createQuestionField.y + createQuestionField.h) { activeField = 'createQuestion'; startCursorBlink(); return; }
+                    if (mouseX > createAnswerField.x && mouseX < createAnswerField.x + createAnswerField.w &&
+                        mouseY > createAnswerField.y && mouseY < createAnswerField.y + createAnswerField.h) { activeField = 'createAnswer'; startCursorBlink(); return; }
+
+                    const listX = questionListArea.x + 10;
+                    const listY = questionListArea.y + 40;
+                    const itemH = 40;
+                    for (let i = 0; i < quizQuestions.length; i++) {
+                        const iy = listY + i * itemH;
+                        if (iy + itemH > questionListArea.y + questionListArea.h) break;
+                        if (mouseX > listX + 10 && mouseX < listX + 70 && mouseY > iy + 6 && mouseY < iy + 34) { editQuestion(i); return; }
+                        const delX = questionListArea.x + questionListArea.w - 80;
+                        if (mouseX > delX && mouseX < delX + 60 && mouseY > iy + 6 && mouseY < iy + 34) { deleteQuestion(i); return; }
+                    }
+                }
+
+                if (mode === 'answer' && !isQuizComplete) {
+                    if (!hasReceivedQuestions) return;
+                    if (quizQuestions.length === 0) { activeField = null; return; }
+                    if (mouseX > buttons.prevBtn.x && mouseX < buttons.prevBtn.x + buttons.prevBtn.w &&
+                        mouseY > buttons.prevBtn.y && mouseY < buttons.prevBtn.y + buttons.prevBtn.h) { prevQuestion(); return; }
+                    if (mouseX > buttons.nextBtn.x && mouseX < buttons.nextBtn.x + buttons.nextBtn.w &&
+                        mouseY > buttons.nextBtn.y && mouseY < buttons.nextBtn.y + buttons.nextBtn.h) { nextQuestion(); return; }
+                    if (mouseX > buttons.resetBtn.x && mouseX < buttons.resetBtn.x + buttons.resetBtn.w &&
+                        mouseY > buttons.resetBtn.y && mouseY < buttons.resetBtn.y + buttons.resetBtn.h) { resetQuiz(); return; }
+                    if (mouseX > buttons.checkBtn.x && mouseX < buttons.checkBtn.x + buttons.checkBtn.w &&
+                        mouseY > buttons.checkBtn.y && mouseY < buttons.checkBtn.y + buttons.checkBtn.h) { saveAnswer(); checkAnswer(); return; }
+                    if (mouseX > answerInputField.x && mouseX < answerInputField.x + answerInputField.w &&
+                        mouseY > answerInputField.y && mouseY < answerInputField.y + answerInputField.h) { activeField = 'userAnswer'; startCursorBlink(); return; }
+                }
+                activeField = null;
+            }
+
+            function handleKeyDown(e) {
+                if (document.activeElement === chatInput) return;
+                if (showPasswordPrompt) {
+                    if (e.key === 'Escape' || e.key === 'Esc') { closePasswordPrompt(); e.preventDefault(); return; }
+                    if (e.key === 'Enter') { submitPassword(); e.preventDefault(); return; }
+                    if (e.key === 'Backspace') { passwordInput = passwordInput.slice(0, -1); e.preventDefault(); return; }
+                    if (e.key.length === 1 && passwordInput.length < 20) { passwordInput += e.key; e.preventDefault(); return; }
+                    return;
+                }
+                if (e.key === 'Escape' || e.key === 'Esc') {
+                    if (mode === 'dialogue') endDialogue(); else if (mode !== 'explore') exitToExplore();
+                    return;
+                }
+                if (mode === 'explore') {
+                    if (['w', 'W', 'ArrowUp'].includes(e.key)) keys.up = true;
+                    if (['s', 'S', 'ArrowDown'].includes(e.key)) keys.down = true;
+                    if (['a', 'A', 'ArrowLeft'].includes(e.key)) keys.left = true;
+                    if (['d', 'D', 'ArrowRight'].includes(e.key)) keys.right = true;
+                    if (['e', 'E'].includes(e.key)) { const npc = nearestNPC(); if (npc) startDialogue(npc); }
+                    e.preventDefault(); return;
+                }
+                if (mode === 'dialogue') {
+                    if (['e', 'E', ' ', 'Enter'].includes(e.key)) {
+                        if (dialogueTimer > 0) dialogueTimer = 0; else showNextDialogue();
+                        e.preventDefault();
+                    }
+                    return;
+                }
+                if (!activeField) return;
+                if (['Backspace', 'Tab', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Delete', 'Enter'].includes(e.key)) e.preventDefault();
+                let targetVar = '';
+                if (mode === 'create') {
+                    if (activeField === 'createQuestion') targetVar = 'newQuestionText';
+                    else if (activeField === 'createAnswer') targetVar = 'newAnswerText';
+                    else return;
+                } else if (mode === 'answer' && !isQuizComplete) {
+                    if (activeField === 'userAnswer') targetVar = 'userAnswer';
+                    else return;
+                }
+                if (e.key === 'Backspace') {
+                    if (targetVar === 'newQuestionText') newQuestionText = newQuestionText.slice(0, -1);
+                    else if (targetVar === 'newAnswerText') newAnswerText = newAnswerText.slice(0, -1);
+                    else if (targetVar === 'userAnswer') userAnswer = userAnswer.slice(0, -1);
+                    return;
+                }
+                if (e.key === 'Enter') {
+                    if (mode === 'answer' && activeField === 'userAnswer') { saveAnswer(); checkAnswer(); }
+                    else if (mode === 'create' && (activeField === 'createQuestion' || activeField === 'createAnswer')) {
+                        if (activeField === 'createQuestion') { activeField = 'createAnswer'; startCursorBlink(); }
+                        else submitCreatedQuestion();
+                    }
+                    return;
+                }
+                if (e.key.length === 1) {
+                    if (targetVar === 'newQuestionText') newQuestionText += e.key;
+                    else if (targetVar === 'newAnswerText') newAnswerText += e.key;
+                    else if (targetVar === 'userAnswer') userAnswer += e.key;
+                }
+            }
+            function handleKeyUp(e) {
+                if (document.activeElement === chatInput) return;
+                if (['w', 'W', 'ArrowUp'].includes(e.key)) keys.up = false;
+                if (['s', 'S', 'ArrowDown'].includes(e.key)) keys.down = false;
+                if (['a', 'A', 'ArrowLeft'].includes(e.key)) keys.left = false;
+                if (['d', 'D', 'ArrowRight'].includes(e.key)) keys.right = false;
+            }
+
+            function updatePlayer() {
+                if (mode !== 'explore') return;
+                let dx = 0, dy = 0;
+                if (keys.up) dy -= 1;
+                if (keys.down) dy += 1;
+                if (keys.left) dx -= 1;
+                if (keys.right) dx += 1;
+                if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
+
+                const newX = player.x + dx * player.speed;
+                const newY = player.y + dy * player.speed;
+                player.x = Math.max(10, Math.min(WORLD_W - player.w - 10, newX));
+                player.y = Math.max(40, Math.min(WORLD_H - player.h - 40, newY));
+
+                if (dx > 0) player.facing = 'right';
+                else if (dx < 0) player.facing = 'left';
+                else if (dy > 0) player.facing = 'down';
+                else if (dy < 0) player.facing = 'up';
+
+                if (dx !== 0 || dy !== 0) {
+                    player.walkTimer += 1;
+                    if (player.walkTimer > 8) { player.walkTimer = 0; player.walkFrame = (player.walkFrame + 1) % 4; }
+                } else { player.walkFrame = 0; player.walkTimer = 0; }
+
+                sendPositionUpdate();
+            }
+
+            function updateNPCs() { for (const npc of npcs) npc.bobTimer += 0.05; }
+
+            function drawMuseum() {
+                for (let i = 0; i < WORLD_W; i += 80) {
+                    for (let j = 0; j < WORLD_H; j += 80) {
+                        const shade = ((i / 80) + (j / 80)) % 2 === 0 ? '#1a2438' : '#151e30';
+                        ctx.fillStyle = shade; ctx.fillRect(i, j, 80, 80);
+                    }
+                }
+                ctx.strokeStyle = '#0e1420'; ctx.lineWidth = 1;
+                for (let i = 0; i < WORLD_W; i += 80) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, WORLD_H); ctx.stroke(); }
+                for (let i = 0; i < WORLD_H; i += 80) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(WORLD_W, i); ctx.stroke(); }
+
+                ctx.fillStyle = '#0c1120';
+                ctx.fillRect(0, 0, WORLD_W, 30); ctx.fillRect(0, WORLD_H - 30, WORLD_W, 30);
+                ctx.fillStyle = '#1e2a44';
+                ctx.fillRect(0, 30, WORLD_W, 4); ctx.fillRect(0, WORLD_H - 34, WORLD_W, 4);
+                ctx.strokeStyle = '#1a2438';
+                for (let i = 0; i < WORLD_W; i += 30) {
+                    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 30); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(i, WORLD_H - 30); ctx.lineTo(i, WORLD_H); ctx.stroke();
+                }
+                for (const d of decorations) drawDecoration(d);
+            }
+
+            function drawDecoration(d) {
+                ctx.shadowBlur = 10; ctx.shadowColor = '#00000066';
+                if (d.type === 'pillar') {
+                    ctx.fillStyle = '#2a3a5a'; ctx.fillRect(d.x, d.y, d.w, d.h);
+                    ctx.fillStyle = '#3a4a6a'; ctx.fillRect(d.x + 4, d.y, d.w - 8, d.h);
+                    ctx.fillStyle = '#4a5a7a'; ctx.fillRect(d.x - 4, d.y, d.w + 8, 10); ctx.fillRect(d.x - 4, d.y + d.h - 10, d.w + 8, 10);
+                    ctx.fillStyle = '#3a4a6a'; ctx.fillRect(d.x - 2, d.y + d.h, d.w + 4, 6);
+                    ctx.strokeStyle = '#2a3a5a'; ctx.lineWidth = 1;
+                    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(d.x + 8 + i * 6, d.y + 12); ctx.lineTo(d.x + 8 + i * 6, d.y + d.h - 12); ctx.stroke(); }
+                } else if (d.type === 'painting') {
+                    ctx.fillStyle = '#8a6a3a'; ctx.fillRect(d.x - 4, d.y - 4, d.w + 8, d.h + 8);
+                    ctx.fillStyle = '#6a4a2a'; ctx.fillRect(d.x - 2, d.y - 2, d.w + 4, d.h + 4);
+                    ctx.fillStyle = d.color; ctx.fillRect(d.x, d.y, d.w, d.h);
+                    ctx.fillStyle = '#ffffff44'; ctx.beginPath(); ctx.arc(d.x + d.w / 2, d.y + d.h / 3, 12, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#00000033'; ctx.fillRect(d.x + 10, d.y + d.h / 2, d.w - 20, d.h / 3);
+                } else if (d.type === 'statue') {
+                    ctx.fillStyle = '#4a4a5a'; ctx.fillRect(d.x - 5, d.y + d.h - 10, d.w + 10, 10);
+                    ctx.fillStyle = '#b0b0c0'; ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, d.y + d.h / 2, d.w / 2 - 2, d.h / 2 - 2, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#c0c0d0'; ctx.beginPath(); ctx.arc(d.x + d.w / 2, d.y + 8, 9, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#b0b0c0'; ctx.beginPath(); ctx.roundRect(d.x + d.w / 2 + 5, d.y + 15, 6, 20, 3); ctx.fill();
+                } else if (d.type === 'bench') {
+                    ctx.fillStyle = '#6a4a2a'; ctx.fillRect(d.x, d.y, d.w, 8);
+                    ctx.fillStyle = '#8a6a4a'; ctx.fillRect(d.x + 2, d.y + 2, d.w - 4, 4);
+                    ctx.fillStyle = '#4a3a1a'; ctx.fillRect(d.x + 5, d.y + 8, 6, 12); ctx.fillRect(d.x + d.w - 11, d.y + 8, 6, 12);
+                    ctx.fillStyle = '#7a5a3a'; ctx.fillRect(d.x, d.y - 8, d.w, 10);
+                } else if (d.type === 'plant') {
+                    ctx.fillStyle = '#8a4a3a'; ctx.beginPath(); ctx.moveTo(d.x + 4, d.y + d.h); ctx.lineTo(d.x, d.y + 15); ctx.lineTo(d.x + d.w, d.y + 15); ctx.lineTo(d.x + d.w - 4, d.y + d.h); ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = '#2a8a3a';
+                    for (let i = 0; i < 5; i++) { const angle = (i / 5) * Math.PI * 2; ctx.beginPath(); ctx.ellipse(d.x + d.w / 2 + Math.cos(angle) * 8, d.y + 10 + Math.sin(angle) * 8, 6, 10, angle, 0, Math.PI * 2); ctx.fill(); }
+                    ctx.fillStyle = '#3aaa4a'; ctx.beginPath(); ctx.arc(d.x + d.w / 2, d.y + 10, 6, 0, Math.PI * 2); ctx.fill();
+                } else if (d.type === 'pedestal') {
+                    ctx.fillStyle = '#4a4a6a'; ctx.fillRect(d.x, d.y, d.w, d.h);
+                    ctx.fillStyle = '#5a5a7a'; ctx.fillRect(d.x + 3, d.y + 3, d.w - 6, d.h - 6);
+                    ctx.fillStyle = '#6a6a8a'; ctx.fillRect(d.x - 3, d.y, d.w + 6, 6);
+                    ctx.shadowBlur = 20; ctx.shadowColor = '#00ccff'; ctx.fillStyle = '#00ccff';
+                    ctx.beginPath(); ctx.arc(d.x + d.w / 2, d.y - 5, 6, 0, Math.PI * 2); ctx.fill();
+                } else if (d.type === 'chandelier') {
+                    ctx.strokeStyle = '#8a8a9a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(d.x, 0); ctx.lineTo(d.x, d.y); ctx.stroke();
+                    ctx.fillStyle = '#c0a040'; ctx.beginPath(); ctx.ellipse(d.x, d.y, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.shadowBlur = 15; ctx.shadowColor = '#ffdd66'; ctx.fillStyle = '#ffdd66';
+                    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.arc(d.x + i * 8, d.y + 4, 2, 0, Math.PI * 2); ctx.fill(); }
+                }
+                ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+            }
+
+            function drawHuman(x, y, w, h, color, accent, facing, walkFrame, isPlayer, name, gender) {
+                const cx = x + w / 2;
+                const skinColor = isPlayer ? '#ffdbb5' : '#f0c8a0';
+                const hairColor = gender === 'female' ? '#6a3a2a' : (isPlayer ? '#2a1a0a' : '#1a0a00');
+                
+                ctx.shadowBlur = 12; ctx.shadowColor = color + '88';
+                ctx.fillStyle = accent;
+                ctx.fillRect(x + 8, y + h - 14, 7, 14 + (walkFrame === 1 ? -2 : walkFrame === 3 ? 2 : 0));
+                ctx.fillRect(x + w - 15, y + h - 14, 7, 14 + (walkFrame === 3 ? -2 : walkFrame === 1 ? 2 : 0));
+                ctx.fillStyle = '#1a1a2a'; ctx.fillRect(x + 6, y + h - 4, 11, 4); ctx.fillRect(x + w - 17, y + h - 4, 11, 4);
+                
+                ctx.fillStyle = color; 
+                if (gender === 'female') {
+                    ctx.beginPath();
+                    ctx.moveTo(x + 5, y + 16);
+                    ctx.lineTo(x + w - 5, y + 16);
+                    ctx.lineTo(x + w - 3, y + h - 18);
+                    ctx.lineTo(x + 3, y + h - 18);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.beginPath(); ctx.roundRect(x + 4, y + 16, w - 8, h - 32, 6); ctx.fill();
+                }
+                
+                ctx.fillStyle = accent; ctx.fillRect(x + 4, y + 28, w - 8, 6);
+                
+                ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x - 2, y + 20, 8, 22, 4); ctx.fill(); ctx.beginPath(); ctx.roundRect(x + w - 6, y + 20, 8, 22, 4); ctx.fill();
+                ctx.fillStyle = skinColor; ctx.beginPath(); ctx.arc(x + 2, y + 42, 4, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(x + w - 2, y + 42, 4, 0, Math.PI * 2); ctx.fill();
+                
+                ctx.fillStyle = skinColor; ctx.fillRect(cx - 4, y + 12, 8, 6);
+                
+                ctx.fillStyle = skinColor; 
+                if (gender === 'female') {
+                    ctx.beginPath(); ctx.ellipse(cx, y + 10, 10, 11, 0, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.beginPath(); ctx.ellipse(cx, y + 10, 11, 12, 0, 0, Math.PI * 2); ctx.fill();
+                }
+                
+                ctx.fillStyle = hairColor;
+                if (gender === 'female') {
+                    ctx.beginPath(); ctx.ellipse(cx, y + 6, 12, 8, 0, Math.PI, 0); ctx.fill();
+                    if (facing === 'down' || facing === 'right') { ctx.fillRect(cx - 12, y + 6, 4, 12); }
+                    if (facing === 'down' || facing === 'left') { ctx.fillRect(cx + 8, y + 6, 4, 12); }
+                    if (facing === 'up') { ctx.fillRect(cx - 12, y + 6, 24, 14); }
+                } else {
+                    if (facing === 'down' || facing === 'right' || facing === 'left') { ctx.beginPath(); ctx.ellipse(cx, y + 4, 11, 8, 0, Math.PI, 0); ctx.fill(); }
+                    if (facing === 'up') { ctx.beginPath(); ctx.ellipse(cx, y + 6, 11, 10, 0, 0, Math.PI * 2); ctx.fill(); }
+                }
+
+                if (gender === 'female') {
+                    if (facing === 'down') {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath(); ctx.ellipse(cx - 4, y + 10, 2.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.ellipse(cx + 4, y + 10, 2.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#1a1a2a';
+                        ctx.beginPath(); ctx.arc(cx - 4, y + 10, 1.2, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(cx + 4, y + 10, 1.2, 0, Math.PI * 2); ctx.fill();
+                        
+                        ctx.strokeStyle = '#1a1a2a'; ctx.lineWidth = 1.2;
+                        ctx.beginPath(); ctx.moveTo(cx - 6.5, y + 9); ctx.lineTo(cx - 7.5, y + 8); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(cx + 6.5, y + 9); ctx.lineTo(cx + 7.5, y + 8); ctx.stroke();
+                        
+                        ctx.strokeStyle = '#ff5577'; ctx.lineWidth = 1.2;
+                        ctx.beginPath(); ctx.arc(cx, y + 13, 2, 0.1, Math.PI - 0.1); ctx.stroke();
+                    } 
+                    else if (facing === 'left') {
+                        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(cx - 4, y + 10, 2.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#1a1a2a'; ctx.beginPath(); ctx.arc(cx - 4, y + 10, 1.2, 0, Math.PI * 2); ctx.fill();
+                        ctx.strokeStyle = '#1a1a2a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx - 6.5, y + 9); ctx.lineTo(cx - 7.5, y + 8); ctx.stroke();
+                        ctx.strokeStyle = '#ff5577'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx - 4, y + 13, 1.5, 0.1, Math.PI - 0.1); ctx.stroke();
+                    }
+                    else if (facing === 'right') {
+                        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(cx + 4, y + 10, 2.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#1a1a2a'; ctx.beginPath(); ctx.arc(cx + 4, y + 10, 1.2, 0, Math.PI * 2); ctx.fill();
+                        ctx.strokeStyle = '#1a1a2a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx + 6.5, y + 9); ctx.lineTo(cx + 7.5, y + 8); ctx.stroke();
+                        ctx.strokeStyle = '#ff5577'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx + 4, y + 13, 1.5, 0.1, Math.PI - 0.1); ctx.stroke();
+                    }
+                } else {
+                    ctx.fillStyle = '#1a1a2a';
+                    if (facing === 'down') { ctx.beginPath(); ctx.arc(cx - 4, y + 10, 1.8, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 4, y + 10, 1.8, 0, Math.PI * 2); ctx.fill(); }
+                    else if (facing === 'left') { ctx.beginPath(); ctx.arc(cx - 5, y + 10, 1.8, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(cx - 1, y + 10, 1.8, 0, Math.PI * 2); ctx.fill(); }
+                    else if (facing === 'right') { ctx.beginPath(); ctx.arc(cx + 1, y + 10, 1.8, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 5, y + 10, 1.8, 0, Math.PI * 2); ctx.fill(); }
+                    
+                    if (facing !== 'up') {
+                        ctx.strokeStyle = '#8a4a3a'; ctx.lineWidth = 1.2; ctx.beginPath();
+                        if (facing === 'down') ctx.arc(cx, y + 14, 3, 0.1, Math.PI - 0.1);
+                        else if (facing === 'left') ctx.arc(cx - 3, y + 14, 2, 0.1, Math.PI - 0.1);
+                        else ctx.arc(cx + 3, y + 14, 2, 0.1, Math.PI - 0.1);
+                        ctx.stroke();
+                    }
+                }
+                
+                if (isPlayer) { ctx.fillStyle = '#ff999944'; ctx.beginPath(); ctx.arc(cx - 7, y + 13, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 7, y + 13, 2.5, 0, Math.PI * 2); ctx.fill(); }
+                ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+                
+                if (name) {
+                    ctx.font = 'bold 11px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                    const nameY = y - 6; ctx.fillStyle = '#0a0f1ecc';
+                    const nameW = ctx.measureText(name).width + 12;
+                    ctx.beginPath(); ctx.roundRect(x + w / 2 - nameW / 2, nameY - 16, nameW, 16, 6); ctx.fill();
+                    ctx.fillStyle = isPlayer ? '#aaddff' : '#ffddaa';
+                    ctx.fillText(name, x + w / 2, nameY);
+                }
+            }
+
+            function drawNPCs() {
+                for (const npc of npcs) {
+                    const bobY = Math.sin(npc.bobTimer) * 2;
+                    drawHuman(npc.x, npc.y + bobY, npc.w, npc.h, npc.color, npc.accent, npc.facing, 0, false, null, npc.gender);
+                    if (npc.isWing) {
+                        ctx.shadowBlur = 25;
+                        const locked = (npc.wingType === 'create' && !isCreateUnlocked);
+                        ctx.shadowColor = locked ? '#ffaa33' : (npc.wingType === 'create' ? '#00a6ff' : '#33ffaa');
+                        ctx.strokeStyle = locked ? '#ffaa33' : (npc.wingType === 'create' ? '#00a6ff' : '#33ffaa');
+                        ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(npc.x + npc.w / 2, npc.y + npc.h / 2 + bobY, 30, 0, Math.PI * 2); ctx.stroke();
+                        ctx.shadowBlur = 0;
+                        if (locked) { ctx.font = 'bold 16px "Segoe UI", sans-serif'; ctx.fillStyle = '#ffaa33'; ctx.textAlign = 'center'; ctx.fillText('🔒', npc.x + npc.w / 2, npc.y + bobY - 30); }
+                    }
+                    ctx.font = 'bold 11px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                    const nameY = npc.y + bobY - 6; ctx.fillStyle = '#0a0f1ecc';
+                    const nameW = ctx.measureText(npc.name).width + 12;
+                    ctx.beginPath(); ctx.roundRect(npc.x + npc.w / 2 - nameW / 2, nameY - 16, nameW, 16, 6); ctx.fill();
+                    ctx.fillStyle = npc.isWing ? (npc.wingType === 'create' ? (isCreateUnlocked ? '#88ffcc' : '#ffaa66') : '#88ffcc') : '#d0e0ff';
+                    ctx.fillText(npc.name, npc.x + npc.w / 2, nameY);
+                    if (playerNearNPC(npc) && mode === 'explore') {
+                        ctx.font = 'bold 14px "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff';
+                        ctx.shadowBlur = 12; ctx.shadowColor = '#00ccff';
+                        ctx.fillText('Press E / 💬', npc.x + npc.w / 2, nameY - 22); ctx.shadowBlur = 0;
+                    }
+                }
+            }
+
+            function drawPlayer() {
+                const bobY = (player.walkFrame === 1 || player.walkFrame === 3) ? -1 : 0;
+                drawHuman(player.x, player.y + bobY, player.w, player.h, player.color, player.accent, player.facing, player.walkFrame, true, playerName, player.gender);
+            }
+
+            function drawRemotePlayers() {
+                for (const id in remotePlayers) {
+                    const rp = remotePlayers[id];
+                    const bobY = (rp.walkFrame === 1 || rp.walkFrame === 3) ? -1 : 0;
+                    drawHuman(rp.x, rp.y + bobY, 36, 56, rp.color || '#ff9f43', '#b06a2a', rp.facing || 'down', rp.walkFrame || 0, false, rp.name || 'Player', rp.gender || 'male');
+                }
+            }
+
+            function drawPasswordPrompt() {
+                ctx.fillStyle = '#00000088'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+                const boxX = WORLD_W / 2 - 280, boxY = 200, boxW = 560, boxH = 380;
+                ctx.shadowBlur = 30; ctx.shadowColor = '#ffaa3366'; ctx.fillStyle = '#0e1424';
+                ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 28); ctx.fill();
+                ctx.strokeStyle = '#ffaa33'; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
+                ctx.font = 'bold 48px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#ffaa33'; ctx.fillText('🔒', WORLD_W / 2, boxY + 70);
+                ctx.fillStyle = '#ffdd66'; ctx.font = 'bold 26px "Segoe UI", sans-serif';
+                ctx.fillText('PASSWORD REQUIRED', WORLD_W / 2, boxY + 130);
+                ctx.fillStyle = '#b0e0ff'; ctx.font = '16px "Segoe UI", sans-serif';
+                ctx.fillText('The Creator station is protected. Enter the password to continue.', WORLD_W / 2, boxY + 170);
+                ctx.fillStyle = '#0a0f1e'; ctx.beginPath(); ctx.roundRect(passwordField.x, passwordField.y, passwordField.w, passwordField.h, 16); ctx.fill();
+                ctx.strokeStyle = (activeField === 'password') ? '#ffaa33' : '#8a6a3a'; ctx.lineWidth = 3; ctx.stroke();
+                const masked = '•'.repeat(passwordInput.length);
+                ctx.fillStyle = '#ecf5ff'; ctx.font = '24px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(masked || 'Enter password...', passwordField.x + passwordField.w / 2, passwordField.y + passwordField.h / 2);
+                if (activeField === 'password' && cursorVisible) {
+                    const textWidth = ctx.measureText(masked).width;
+                    const cursorX = passwordField.x + passwordField.w / 2 + textWidth / 2 + 4;
+                    ctx.beginPath(); ctx.strokeStyle = '#ffaa33'; ctx.lineWidth = 2;
+                    ctx.moveTo(cursorX, passwordField.y + 12); ctx.lineTo(cursorX, passwordField.y + passwordField.h - 12); ctx.stroke();
+                }
+                if (passwordError) { ctx.fillStyle = '#ff5577'; ctx.font = 'bold 16px "Segoe UI", sans-serif'; ctx.fillText(passwordError, WORLD_W / 2, passwordField.y + passwordField.h + 30); }
+                ctx.shadowBlur = 15; ctx.shadowColor = '#33ffaa66'; ctx.fillStyle = '#1f4f3c';
+                ctx.beginPath(); ctx.roundRect(buttons.submitPasswordBtn.x, buttons.submitPasswordBtn.y, buttons.submitPasswordBtn.w, buttons.submitPasswordBtn.h, 30); ctx.fill();
+                ctx.strokeStyle = '#33ffaa'; ctx.lineWidth = 2; ctx.stroke(); ctx.shadowBlur = 0;
+                ctx.fillStyle = '#b3ffdd'; ctx.font = 'bold 20px "Segoe UI", sans-serif';
+                ctx.fillText(buttons.submitPasswordBtn.label, buttons.submitPasswordBtn.x + buttons.submitPasswordBtn.w / 2, buttons.submitPasswordBtn.y + buttons.submitPasswordBtn.h / 2);
+                ctx.shadowBlur = 15; ctx.shadowColor = '#ff557766'; ctx.fillStyle = '#3a1a2a';
+                ctx.beginPath(); ctx.roundRect(buttons.cancelPasswordBtn.x, buttons.cancelPasswordBtn.y, buttons.cancelPasswordBtn.w, buttons.cancelPasswordBtn.h, 22); ctx.fill();
+                ctx.strokeStyle = '#ff5577'; ctx.lineWidth = 2; ctx.stroke(); ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ffaabb'; ctx.font = 'bold 16px "Segoe UI", sans-serif';
+                ctx.fillText(buttons.cancelPasswordBtn.label, buttons.cancelPasswordBtn.x + buttons.cancelPasswordBtn.w / 2, buttons.cancelPasswordBtn.y + buttons.cancelPasswordBtn.h / 2);
+                ctx.fillStyle = '#7a8bb0'; ctx.font = '14px "Segoe UI", sans-serif';
+                ctx.fillText('Press ENTER to submit · ESC to cancel', WORLD_W / 2, boxY + boxH - 30);
+            }
+
+            function drawCreateUI() {
+                ctx.shadowBlur = 15; ctx.shadowColor = '#ffaa3366'; ctx.fillStyle = '#2a1f3a';
+                ctx.beginPath(); ctx.roundRect(buttons.backBtn.x, buttons.backBtn.y, buttons.backBtn.w, buttons.backBtn.h, 20); ctx.fill();
+                ctx.strokeStyle = '#8a6aad'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#dbbaff';
+                ctx.font = 'bold 20px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(buttons.backBtn.label, buttons.backBtn.x + buttons.backBtn.w / 2, buttons.backBtn.y + buttons.backBtn.h / 2);
+                ctx.shadowColor = '#ffaa3366'; ctx.fillStyle = '#3a2a1a';
+                ctx.beginPath(); ctx.roundRect(buttons.lockBtn.x, buttons.lockBtn.y, buttons.lockBtn.w, buttons.lockBtn.h, 20); ctx.fill();
+                ctx.strokeStyle = '#ffaa33'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#ffdd88';
+                ctx.fillText(buttons.lockBtn.label, buttons.lockBtn.x + buttons.lockBtn.w / 2, buttons.lockBtn.y + buttons.lockBtn.h / 2);
+                ctx.shadowColor = '#00ccff66'; ctx.fillStyle = '#1f3b5c';
+                ctx.beginPath(); ctx.roundRect(buttons.addQuestionBtn.x, buttons.addQuestionBtn.y, buttons.addQuestionBtn.w, buttons.addQuestionBtn.h, 30); ctx.fill();
+                ctx.strokeStyle = '#3e7ab0'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#b3e4ff';
+                ctx.font = 'bold 20px "Segoe UI", sans-serif';
+                ctx.fillText(buttons.addQuestionBtn.label, buttons.addQuestionBtn.x + buttons.addQuestionBtn.w / 2, buttons.addQuestionBtn.y + buttons.addQuestionBtn.h / 2);
+                ctx.shadowColor = '#aa66ff66'; ctx.fillStyle = '#2a1f3a';
+                ctx.beginPath(); ctx.roundRect(buttons.clearCreateBtn.x, buttons.clearCreateBtn.y, buttons.clearCreateBtn.w, buttons.clearCreateBtn.h, 30); ctx.fill();
+                ctx.strokeStyle = '#6a4b8c'; ctx.stroke(); ctx.fillStyle = '#dbbaff';
+                ctx.fillText(buttons.clearCreateBtn.label, buttons.clearCreateBtn.x + buttons.clearCreateBtn.w / 2, buttons.clearCreateBtn.y + buttons.clearCreateBtn.h / 2);
+                if (editingIndex >= 0) {
+                    ctx.shadowColor = '#ff557766'; ctx.fillStyle = '#3a1a2a';
+                    ctx.beginPath(); ctx.roundRect(buttons.cancelEditBtn.x, buttons.cancelEditBtn.y, buttons.cancelEditBtn.w, buttons.cancelEditBtn.h, 30); ctx.fill();
+                    ctx.strokeStyle = '#ff5577'; ctx.stroke(); ctx.fillStyle = '#ffaabb';
+                    ctx.fillText(buttons.cancelEditBtn.label, buttons.cancelEditBtn.x + buttons.cancelEditBtn.w / 2, buttons.cancelEditBtn.y + buttons.cancelEditBtn.h / 2);
+                }
+                ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#b3e4ff'; ctx.font = 'bold 28px "Segoe UI", sans-serif';
+                if (editingIndex >= 0) ctx.fillText(`✏️ EDITING QUESTION ${editingIndex + 1}`, WORLD_W / 2, 80);
+                else ctx.fillText('✏️ CREATE A QUESTION', WORLD_W / 2, 80);
+                ctx.fillStyle = '#33ffaa'; ctx.font = 'bold 14px "Segoe UI", sans-serif';
+                ctx.fillText('🔓 UNLOCKED', WORLD_W / 2, 110);
+                ctx.textAlign = 'left'; ctx.fillStyle = '#9ab8e0'; ctx.font = 'bold 18px "Segoe UI", sans-serif';
+                ctx.fillText('📜 QUESTION', 60, 175);
+                ctx.fillStyle = '#0e1424'; ctx.shadowBlur = 15; ctx.shadowColor = '#0066aa55';
+                ctx.beginPath(); ctx.roundRect(createQuestionField.x, createQuestionField.y, createQuestionField.w, createQuestionField.h, 18); ctx.fill();
+                ctx.strokeStyle = (activeField === 'createQuestion') ? '#00ccff' : '#2e4a72'; ctx.lineWidth = 3; ctx.stroke();
+                ctx.shadowBlur = 0; ctx.fillStyle = '#ecf5ff'; ctx.font = '22px "Segoe UI", sans-serif';
+                ctx.fillText(newQuestionText || 'Type your question here...', createQuestionField.x + 20, createQuestionField.y + createQuestionField.h / 2);
+                if (activeField === 'createQuestion' && cursorVisible) {
+                    const textWidth = ctx.measureText(newQuestionText).width;
+                    const cursorX = createQuestionField.x + 20 + Math.min(textWidth, createQuestionField.w - 40);
+                    ctx.beginPath(); ctx.strokeStyle = '#00ccff'; ctx.lineWidth = 2;
+                    ctx.moveTo(cursorX + 2, createQuestionField.y + 12); ctx.lineTo(cursorX + 2, createQuestionField.y + createQuestionField.h - 12); ctx.stroke();
+                }
+                ctx.fillStyle = '#9ab8e0'; ctx.font = 'bold 18px "Segoe UI", sans-serif';
+                ctx.fillText('🔑 CORRECT ANSWER', 60, 375);
+                ctx.fillStyle = '#0e1424'; ctx.shadowBlur = 15; ctx.shadowColor = '#0066aa55';
+                ctx.beginPath(); ctx.roundRect(createAnswerField.x, createAnswerField.y, createAnswerField.w, createAnswerField.h, 18); ctx.fill();
+                ctx.strokeStyle = (activeField === 'createAnswer') ? '#00ccff' : '#2e4a72'; ctx.lineWidth = 3; ctx.stroke();
+                ctx.shadowBlur = 0; ctx.fillStyle = '#ecf5ff'; ctx.font = '22px "Segoe UI", sans-serif';
+                ctx.fillText(newAnswerText || 'Set the correct answer...', createAnswerField.x + 20, createAnswerField.y + createAnswerField.h / 2);
+                if (activeField === 'createAnswer' && cursorVisible) {
+                    const textWidth = ctx.measureText(newAnswerText).width;
+                    const cursorX = createAnswerField.x + 20 + Math.min(textWidth, createAnswerField.w - 40);
+                    ctx.beginPath(); ctx.strokeStyle = '#00ccff'; ctx.lineWidth = 2;
+                    ctx.moveTo(cursorX + 2, createAnswerField.y + 12); ctx.lineTo(cursorX + 2, createAnswerField.y + createAnswerField.h - 12); ctx.stroke();
+                }
+                ctx.fillStyle = '#9ab8e0'; ctx.font = 'bold 18px "Segoe UI", sans-serif'; ctx.textAlign = 'left';
+                ctx.fillText(`📚 YOUR QUESTIONS (${quizQuestions.length})`, questionListArea.x + 10, questionListArea.y + 5);
+                ctx.fillStyle = '#0a0f1e88';
+                ctx.beginPath(); ctx.roundRect(questionListArea.x, questionListArea.y + 20, questionListArea.w, questionListArea.h - 20, 12); ctx.fill();
+                ctx.strokeStyle = '#2e4a72'; ctx.lineWidth = 1; ctx.stroke();
+                if (quizQuestions.length === 0) {
+                    ctx.fillStyle = '#4a5a7a'; ctx.font = '16px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText('No questions yet. Create your first one above!', questionListArea.x + questionListArea.w / 2, questionListArea.y + 80);
+                } else {
+                    const listX = questionListArea.x + 10, listY = questionListArea.y + 40, itemH = 40;
+                    for (let i = 0; i < quizQuestions.length; i++) {
+                        const iy = listY + i * itemH;
+                        if (iy + itemH > questionListArea.y + questionListArea.h) break;
+                        const q = quizQuestions[i], isEditing = (editingIndex === i);
+                        ctx.fillStyle = isEditing ? '#1e3a5f' : (i % 2 === 0 ? '#0e1424' : '#131c30');
+                        ctx.beginPath(); ctx.roundRect(listX, iy + 2, questionListArea.w - 20, itemH - 4, 8); ctx.fill();
+                        ctx.fillStyle = isEditing ? '#00ccff' : '#ecf5ff'; ctx.font = '14px "Segoe UI", sans-serif'; ctx.textAlign = 'left';
+                        const displayQ = q.question.length > 55 ? q.question.substring(0, 55) + '...' : q.question;
+                        ctx.fillText(`${i + 1}. ${displayQ}`, listX + 80, iy + 16);
+                        ctx.fillStyle = '#7a8bb0'; ctx.font = '12px "Segoe UI", sans-serif';
+                        const displayA = q.answer.length > 40 ? q.answer.substring(0, 40) + '...' : q.answer;
+                        ctx.fillText(`→ ${displayA}`, listX + 80, iy + 32);
+                        ctx.fillStyle = '#1e3a5f'; ctx.beginPath(); ctx.roundRect(listX + 10, iy + 6, 60, 28, 6); ctx.fill();
+                        ctx.strokeStyle = '#00a6ff'; ctx.lineWidth = 1; ctx.stroke();
+                        ctx.fillStyle = '#b3e4ff'; ctx.font = 'bold 12px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+                        ctx.fillText('✏ EDIT', listX + 40, iy + 22);
+                        const delX = questionListArea.x + questionListArea.w - 80;
+                        ctx.fillStyle = '#3a1a2a'; ctx.beginPath(); ctx.roundRect(delX, iy + 6, 60, 28, 6); ctx.fill();
+                        ctx.strokeStyle = '#ff5577'; ctx.stroke(); ctx.fillStyle = '#ffaabb';
+                        ctx.fillText('✖ DEL', delX + 30, iy + 22);
+                    }
+                }
+                ctx.fillStyle = '#7a8bb0'; ctx.font = '14px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+                if (editingIndex >= 0) ctx.fillText('Editing mode: change the fields and press ADD / UPDATE to save.', WORLD_W / 2, WORLD_H - 110);
+                else ctx.fillText('Press ENTER in the question field to move to the answer field.', WORLD_W / 2, WORLD_H - 110);
+            }
+
+            function drawAnswerUI() {
+                ctx.shadowBlur = 15; ctx.shadowColor = '#ffaa3366'; ctx.fillStyle = '#2a1f3a';
+                ctx.beginPath(); ctx.roundRect(buttons.backBtn.x, buttons.backBtn.y, buttons.backBtn.w, buttons.backBtn.h, 20); ctx.fill();
+                ctx.strokeStyle = '#8a6aad'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#dbbaff';
+                ctx.font = 'bold 20px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(buttons.backBtn.label, buttons.backBtn.x + buttons.backBtn.w / 2, buttons.backBtn.y + buttons.backBtn.h / 2);
+                
+                if (!hasReceivedQuestions) {
+                    ctx.fillStyle = '#9ab8e0'; ctx.font = 'bold 28px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText('📖 QUESTION ANSWER', WORLD_W / 2, 90);
+                    ctx.fillStyle = '#00ccff'; ctx.font = 'bold 22px "Segoe UI", sans-serif';
+                    ctx.fillText('🔄 Syncing questions from server...', WORLD_W / 2, 300);
+                    return;
+                }
+                
+                if (quizQuestions.length === 0) {
+                    ctx.fillStyle = '#9ab8e0'; ctx.font = 'bold 28px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText('📖 QUESTION ANSWER', WORLD_W / 2, 90);
+                    ctx.fillStyle = '#ffaa33'; ctx.font = 'bold 22px "Segoe UI", sans-serif';
+                    ctx.fillText('⚠️ No questions available yet!', WORLD_W / 2, 300);
+                    ctx.fillStyle = '#b0e0ff'; ctx.font = '18px "Segoe UI", sans-serif';
+                    ctx.fillText('Go to the Creator station and create some questions first.', WORLD_W / 2, 360);
+                    ctx.fillText('(Password required for the Creator.)', WORLD_W / 2, 400);
+                    return;
+                }
+
+                // ===== FINAL SCREEN (PERFECT OR APPLAUSE) =====
+                if (isQuizComplete) {
+                    ctx.fillStyle = '#00000088'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+                    const boxX = WORLD_W / 2 - 300, boxY = 150, boxW = 600, boxH = 450;
+                    
+                    const isPerfect = isPerfectScore;
+                    const mainColor = isPerfect ? '#ffdd66' : '#b3e4ff';
+                    const shadowColor = isPerfect ? '#ffdd6666' : '#00ccff66';
+                    const icon = isPerfect ? '🏆' : '👏';
+                    const titleText = isPerfect ? 'CONGRATULATIONS!' : 'APPLAUSE!';
+                    const subText1 = isPerfect ? 'You have completed all questions.' : 'You finished the quiz!';
+                    const subText2 = isPerfect ? 'A perfect score! The museum is amazed.' : 'Great effort! Keep learning and try again.';
+
+                    ctx.shadowBlur = 40; ctx.shadowColor = shadowColor; ctx.fillStyle = '#0e1424';
+                    ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 30); ctx.fill();
+                    ctx.strokeStyle = mainColor; ctx.lineWidth = 4; ctx.stroke(); ctx.shadowBlur = 0;
+
+                    ctx.font = 'bold 80px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(icon, WORLD_W / 2, boxY + 90);
+
+                    ctx.fillStyle = mainColor; ctx.font = 'bold 36px "Segoe UI", sans-serif';
+                    ctx.fillText(titleText, WORLD_W / 2, boxY + 180);
+                    ctx.fillStyle = '#b0e0ff'; ctx.font = '22px "Segoe UI", sans-serif';
+                    ctx.fillText(subText1, WORLD_W / 2, boxY + 220);
+                    ctx.fillStyle = '#7a8bb0'; ctx.font = '18px "Segoe UI", sans-serif';
+                    ctx.fillText(subText2, WORLD_W / 2, boxY + 255);
+                    
+                    ctx.fillStyle = '#33ffaa'; ctx.font = 'bold 28px "Segoe UI", sans-serif';
+                    ctx.fillText(`Final Score: ${quizScore} / ${quizQuestions.length}`, WORLD_W / 2, boxY + 310);
+
+                    ctx.shadowBlur = 15;
+                    
+                    ctx.shadowColor = '#00ccff66'; ctx.fillStyle = '#1f3b5c';
+                    ctx.beginPath(); ctx.roundRect(buttons.retryBtn.x, buttons.retryBtn.y, buttons.retryBtn.w, buttons.retryBtn.h, 20); ctx.fill();
+                    ctx.strokeStyle = '#00a6ff'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#b3e4ff';
+                    ctx.font = 'bold 20px "Segoe UI", sans-serif';
+                    ctx.fillText(buttons.retryBtn.label, buttons.retryBtn.x + buttons.retryBtn.w / 2, buttons.retryBtn.y + buttons.retryBtn.h / 2);
+
+                    ctx.shadowColor = '#aa66ff66'; ctx.fillStyle = '#2a1f3a';
+                    ctx.beginPath(); ctx.roundRect(buttons.exitCongratsBtn.x, buttons.exitCongratsBtn.y, buttons.exitCongratsBtn.w, buttons.exitCongratsBtn.h, 20); ctx.fill();
+                    ctx.strokeStyle = '#6a4b8c'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#dbbaff';
+                    ctx.fillText(buttons.exitCongratsBtn.label, buttons.exitCongratsBtn.x + buttons.exitCongratsBtn.w / 2, buttons.exitCongratsBtn.y + buttons.exitCongratsBtn.h / 2);
+
+                    ctx.shadowBlur = 0;
+                    return;
+                }
+
+                // ===== NORMAL QUIZ UI =====
+                ctx.shadowColor = '#00ccff66'; ctx.fillStyle = '#1f3b5c';
+                ctx.beginPath(); ctx.roundRect(buttons.checkBtn.x, buttons.checkBtn.y, buttons.checkBtn.w, buttons.checkBtn.h, 30); ctx.fill();
+                ctx.strokeStyle = '#3e7ab0'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#b3e4ff';
+                ctx.font = 'bold 22px "Segoe UI", sans-serif';
+                ctx.fillText(buttons.checkBtn.label, buttons.checkBtn.x + buttons.checkBtn.w / 2, buttons.checkBtn.y + buttons.checkBtn.h / 2);
+                
+                ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#b3e4ff'; ctx.font = 'bold 28px "Segoe UI", sans-serif';
+                ctx.fillText('📖 QUESTION ANSWER', WORLD_W / 2, 90);
+                ctx.font = 'bold 18px "Segoe UI", sans-serif';
+                ctx.textAlign = 'left'; ctx.fillStyle = '#9ab8e0';
+                ctx.fillText(`Question ${currentQuestionIndex + 1} / ${quizQuestions.length}`, 60, 150);
+                ctx.textAlign = 'right'; ctx.fillStyle = '#ffdd66';
+                ctx.fillText(`⭐ Score: ${quizScore}/${quizQuestions.length}`, WORLD_W - 60, 150);
+                const dotStartX = 60, dotY = 185, dotSpacing = 42;
+                for (let i = 0; i < quizQuestions.length; i++) {
+                    const dx = dotStartX + i * dotSpacing;
+                    if (dx > WORLD_W - 60) break;
+                    ctx.beginPath(); ctx.arc(dx, dotY, 10, 0, Math.PI * 2);
+                    if (i === currentQuestionIndex) { ctx.fillStyle = '#00ccff'; ctx.shadowBlur = 15; ctx.shadowColor = '#00ccff'; }
+                    else if (questionResults[i] === 'correct') ctx.fillStyle = '#33ffaa';
+                    else if (questionResults[i] === 'wrong') ctx.fillStyle = '#ff5577';
+                    else ctx.fillStyle = '#2e4a72';
+                    ctx.fill(); ctx.shadowBlur = 0;
+                    ctx.fillStyle = (i === currentQuestionIndex) ? '#0a0f1e' : '#ecf5ff';
+                    ctx.font = 'bold 11px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText((i + 1).toString(), dx, dotY + 1);
+                }
+                ctx.textAlign = 'center';
+                ctx.fillStyle = currentQuestionIndex > 0 ? '#1e3a5f' : '#171e30';
+                ctx.strokeStyle = currentQuestionIndex > 0 ? '#00a6ff' : '#2f3b5c'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.roundRect(buttons.prevBtn.x, buttons.prevBtn.y, buttons.prevBtn.w, buttons.prevBtn.h, 12); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = currentQuestionIndex > 0 ? '#b3e4ff' : '#4a5a7a'; ctx.font = 'bold 16px "Segoe UI", sans-serif';
+                ctx.fillText(buttons.prevBtn.label, buttons.prevBtn.x + buttons.prevBtn.w / 2, buttons.prevBtn.y + buttons.prevBtn.h / 2);
+                ctx.fillStyle = currentQuestionIndex < quizQuestions.length - 1 ? '#1e3a5f' : '#171e30';
+                ctx.strokeStyle = currentQuestionIndex < quizQuestions.length - 1 ? '#00a6ff' : '#2f3b5c';
+                ctx.beginPath(); ctx.roundRect(buttons.nextBtn.x, buttons.nextBtn.y, buttons.nextBtn.w, buttons.nextBtn.h, 12); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = currentQuestionIndex < quizQuestions.length - 1 ? '#b3e4ff' : '#4a5a7a';
+                ctx.fillText(buttons.nextBtn.label, buttons.nextBtn.x + buttons.nextBtn.w / 2, buttons.nextBtn.y + buttons.nextBtn.h / 2);
+                ctx.fillStyle = '#2a1f3a'; ctx.strokeStyle = '#8a6aad';
+                ctx.beginPath(); ctx.roundRect(buttons.resetBtn.x, buttons.resetBtn.y, buttons.resetBtn.w, buttons.resetBtn.h, 12); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#dbbaff'; ctx.fillText(buttons.resetBtn.label, buttons.resetBtn.x + buttons.resetBtn.w / 2, buttons.resetBtn.y + buttons.resetBtn.h / 2);
+                ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#9ab8e0'; ctx.font = 'bold 18px "Segoe UI", sans-serif';
+                ctx.fillText('📜 QUESTION', 60, 220);
+                ctx.fillStyle = '#0e1424'; ctx.shadowBlur = 15; ctx.shadowColor = '#0066aa55';
+                ctx.beginPath(); ctx.roundRect(answerQuestionField.x, answerQuestionField.y, answerQuestionField.w, answerQuestionField.h, 18); ctx.fill();
+                ctx.strokeStyle = '#2e4a72'; ctx.lineWidth = 3; ctx.stroke();
+                ctx.shadowBlur = 0; ctx.fillStyle = '#ecf5ff'; ctx.font = '22px "Segoe UI", sans-serif';
+                ctx.fillText(currentQuestion, answerQuestionField.x + 20, answerQuestionField.y + answerQuestionField.h / 2);
+                ctx.fillStyle = '#9ab8e0'; ctx.font = 'bold 18px "Segoe UI", sans-serif';
+                ctx.fillText('💬 YOUR ANSWER', 60, 400);
+                ctx.fillStyle = '#0e1424'; ctx.shadowBlur = 15; ctx.shadowColor = '#0066aa55';
+                ctx.beginPath(); ctx.roundRect(answerInputField.x, answerInputField.y, answerInputField.w, answerInputField.h, 18); ctx.fill();
+                ctx.strokeStyle = (activeField === 'userAnswer') ? '#00ccff' : '#2e4a72'; ctx.lineWidth = 3; ctx.stroke();
+                ctx.shadowBlur = 0; ctx.fillStyle = '#ecf5ff'; ctx.font = '22px "Segoe UI", sans-serif';
+                ctx.fillText(userAnswer || 'Type your answer...', answerInputField.x + 20, answerInputField.y + answerInputField.h / 2);
+                if (activeField === 'userAnswer' && cursorVisible) {
+                    const textWidth = ctx.measureText(userAnswer).width;
+                    const cursorX = answerInputField.x + 20 + Math.min(textWidth, answerInputField.w - 40);
+                    ctx.beginPath(); ctx.strokeStyle = '#00ccff'; ctx.lineWidth = 2;
+                    ctx.moveTo(cursorX + 2, answerInputField.y + 12); ctx.lineTo(cursorX + 2, answerInputField.y + answerInputField.h - 12); ctx.stroke();
+                }
+                ctx.fillStyle = '#7a8bb0'; ctx.font = '14px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('These questions were created at the Creator station.', WORLD_W / 2, WORLD_H - 110);
+            }
+
+            function drawUI() {
+                if (mode === 'create') drawCreateUI();
+                else if (mode === 'answer') drawAnswerUI();
+                if (feedback.timer > 0) {
+                    ctx.shadowBlur = 30; ctx.shadowColor = feedback.color; ctx.fillStyle = feedback.color;
+                    ctx.font = 'bold 26px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText(feedback.text, WORLD_W / 2, WORLD_H - 200);
+                    ctx.shadowBlur = 0; feedback.timer--;
+                }
+            }
+
+            function drawDialogue() {
+                if (!activeNPC || mode !== 'dialogue') return;
+                ctx.fillStyle = '#00000066'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+                const boxX = 100, boxY = WORLD_H - 260, boxW = WORLD_W - 200, boxH = 180;
+                ctx.shadowBlur = 30; ctx.shadowColor = '#00ccff66'; ctx.fillStyle = '#0e1424';
+                ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 24); ctx.fill();
+                ctx.strokeStyle = activeNPC.isWing ? (activeNPC.wingType === 'create' ? (isCreateUnlocked ? '#00a6ff' : '#ffaa33') : '#33ffaa') : '#00a6ff';
+                ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
+                ctx.fillStyle = activeNPC.color; ctx.beginPath(); ctx.roundRect(boxX + 30, boxY - 18, 220, 36, 18); ctx.fill();
+                ctx.fillStyle = '#0a0f1e'; ctx.font = 'bold 16px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(activeNPC.name, boxX + 30 + 110, boxY);
+                const fullText = dialogueText;
+                const charsToShow = dialogueTimer > 0 ? Math.min(fullText.length, Math.floor((200 - dialogueTimer) / 4)) : fullText.length;
+                const visibleText = fullText.substring(0, charsToShow);
+                ctx.fillStyle = '#ecf5ff'; ctx.font = '20px "Segoe UI", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+                const words = visibleText.split(' '); let line = ''; let lineY = boxY + 40; const maxWidth = boxW - 80; const lineHeight = 30;
+                for (const word of words) {
+                    const testLine = line + word + ' ';
+                    if (ctx.measureText(testLine).width > maxWidth && line !== '') { ctx.fillText(line.trim(), boxX + 40, lineY); line = word + ' '; lineY += lineHeight; }
+                    else line = testLine;
+                }
+                ctx.fillText(line.trim(), boxX + 40, lineY);
+                if (dialogueTimer <= 0 && !dialogueFinished) {
+                    ctx.fillStyle = '#7a8bb0'; ctx.font = '14px "Segoe UI", sans-serif'; ctx.textAlign = 'right';
+                    ctx.fillText('▼ press E / SPACE to continue', boxX + boxW - 30, boxY + boxH - 20);
+                }
+                ctx.fillStyle = '#00ccff'; ctx.font = '16px "Segoe UI", sans-serif'; ctx.textAlign = 'left';
+                if (Math.floor(Date.now() / 400) % 2 === 0) ctx.fillText('▶', boxX + 20, boxY + boxH - 20);
+                const cancelX = boxX + boxW - 160, cancelY = boxY + boxH - 55;
+                ctx.shadowBlur = 15; ctx.shadowColor = '#ff557788'; ctx.fillStyle = '#3a1a2a';
+                ctx.beginPath(); ctx.roundRect(cancelX, cancelY, 140, 40, 20); ctx.fill();
+                ctx.strokeStyle = '#ff5577'; ctx.lineWidth = 2; ctx.stroke(); ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ffaabb'; ctx.font = 'bold 16px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('✖ CANCEL', cancelX + 70, cancelY + 20);
+                buttons.cancelDialogueBtn.x = cancelX; buttons.cancelDialogueBtn.y = cancelY;
+                buttons.cancelDialogueBtn.w = 140; buttons.cancelDialogueBtn.h = 40;
+                if (dialogueTimer > 0) dialogueTimer -= 1;
+                if (dialogueFinished && dialogueTimer <= 0) {
+                    if (!activeNPC._autoExitTimer) activeNPC._autoExitTimer = 90;
+                    else {
+                        activeNPC._autoExitTimer--;
+                        if (activeNPC._autoExitTimer <= 0) {
+                            activeNPC._autoExitTimer = 0;
+                            const action = pendingAction; pendingAction = null; endDialogue();
+                            if (action === 'create') { if (isCreateUnlocked) enterMode('create'); else openPasswordPrompt(); }
+                            else if (action === 'answer') { if (quizQuestions.length > 0) loadQuestion(0); enterMode('answer'); }
+                        }
+                    }
+                } else { if (activeNPC) activeNPC._autoExitTimer = 0; }
+            }
+
+            function gameLoop() {
+                updatePlayer();
+                updateNPCs();
+                ctx.clearRect(0, 0, WORLD_W, WORLD_H);
+                if (mode === 'explore' || mode === 'dialogue') {
+                    drawMuseum();
+                    drawNPCs();
+                    drawRemotePlayers();
+                    drawPlayer();
+                    if (mode === 'dialogue') drawDialogue();
+                    else {
+                        ctx.font = '14px "Segoe UI", sans-serif'; ctx.fillStyle = '#7a8bb0';
+                        ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+                        ctx.fillText('WASD / arrows to move · E to talk', 30, WORLD_H - 35);
+                    }
+                } else {
+                    ctx.globalAlpha = 0.3;
+                    drawMuseum();
+                    drawNPCs();
+                    drawRemotePlayers();
+                    drawPlayer();
+                    ctx.globalAlpha = 1;
+                    drawUI();
+                }
+                if (showPasswordPrompt) drawPasswordPrompt();
+                requestAnimationFrame(gameLoop);
+            }
+
+            function setupTouchControls() {
+                const btnUp = document.getElementById('btnUp');
+                const btnDown = document.getElementById('btnDown');
+                const btnLeft = document.getElementById('btnLeft');
+                const btnRight = document.getElementById('btnRight');
+                const btnInteract = document.getElementById('btnInteract');
+                function addHold(btn, key) {
+                    btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; });
+                    btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; });
+                    btn.addEventListener('touchcancel', (e) => { e.preventDefault(); keys[key] = false; });
+                    btn.addEventListener('mousedown', (e) => { e.preventDefault(); keys[key] = true; });
+                    btn.addEventListener('mouseup', (e) => { e.preventDefault(); keys[key] = false; });
+                    btn.addEventListener('mouseleave', (e) => { e.preventDefault(); keys[key] = false; });
+                }
+                addHold(btnUp, 'up'); addHold(btnDown, 'down'); addHold(btnLeft, 'left'); addHold(btnRight, 'right');
+                btnInteract.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (mode === 'explore') { const npc = nearestNPC(); if (npc) startDialogue(npc); }
+                    else if (mode === 'dialogue') { if (dialogueTimer > 0) dialogueTimer = 0; else showNextDialogue(); }
+                });
+                btnInteract.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if (mode === 'explore') { const npc = nearestNPC(); if (npc) startDialogue(npc); }
+                    else if (mode === 'dialogue') { if (dialogueTimer > 0) dialogueTimer = 0; else showNextDialogue(); }
+                });
+            }
+
+            function initMultiplayer() {
+                if (typeof io === 'undefined') {
+                    connStatusEl.textContent = '🔌 single-player (no server lib)';
+                    isMultiplayer = false;
+                    return;
+                }
+                try {
+                    socket = io(SERVER_URL, {
+                        transports: ['websocket', 'polling'],
+                        reconnection: true,
+                        reconnectionAttempts: 5,
+                        reconnectionDelay: 2000,
+                        timeout: 5000
+                    });
+
+                    socket.on('connect', () => {
+                        isMultiplayer = true;
+                        myPlayerId = socket.id;
+                        connStatusEl.textContent = '🟢 online';
+                        socket.emit('player-join', {
+                            name: playerName,
+                            x: player.x, y: player.y,
+                            facing: player.facing, walkFrame: player.walkFrame,
+                            color: player.color, gender: player.gender
+                        });
+                        appendChatLine('System', 'Connected to the museum.', false);
+                    });
+
+                    socket.on('disconnect', () => {
+                        isMultiplayer = false;
+                        connStatusEl.textContent = '🔴 disconnected';
+                        remotePlayers = {};
+                        updatePlayerCount();
+                        appendChatLine('System', 'Disconnected from server.', false);
+                    });
+
+                    socket.on('connect_error', () => {
+                        isMultiplayer = false;
+                        connStatusEl.textContent = '🔌 single-player (server offline)';
+                        appendChatLine('System', 'Server offline — playing solo.', false);
+                    });
+
+                    socket.on('players-update', (players) => {
+                        const newRemote = {};
+                        for (const id in players) {
+                            if (id === myPlayerId) continue;
+                            newRemote[id] = players[id];
+                        }
+                        remotePlayers = newRemote;
+                        updatePlayerCount();
+                    });
+
+                    socket.on('player-joined', (data) => {
+                        if (data.id !== myPlayerId) {
+                            remotePlayers[data.id] = data;
+                            updatePlayerCount();
+                            appendChatLine('System', (data.name || 'A player') + ' joined.', false);
+                        }
+                    });
+
+                    socket.on('player-moved', (data) => {
+                        if (data.id !== myPlayerId && remotePlayers[data.id]) {
+                            remotePlayers[data.id].x = data.x;
+                            remotePlayers[data.id].y = data.y;
+                            remotePlayers[data.id].facing = data.facing;
+                            remotePlayers[data.id].walkFrame = data.walkFrame;
+                        }
+                    });
+
+                    socket.on('player-left', (id) => {
+                        const p = remotePlayers[id];
+                        delete remotePlayers[id];
+                        updatePlayerCount();
+                        if (p) appendChatLine('System', (p.name || 'A player') + ' left.', false);
+                    });
+
+                    socket.on('chat-message', (data) => {
+                        appendChatLine(data.name, data.text, false);
+                    });
+
+                    socket.on('sync-questions', (questions) => {
+                        quizQuestions = questions;
+                        hasReceivedQuestions = true;
+                        
+                        if (quizQuestions.length > 0) {
+                            if (currentQuestionIndex >= quizQuestions.length) currentQuestionIndex = quizQuestions.length - 1;
+                            loadQuestion(currentQuestionIndex);
+                        } else {
+                            currentQuestion = ''; correctAnswer = ''; userAnswer = ''; currentQuestionIndex = 0;
+                        }
+                    });
+
+                } catch (e) {
+                    console.warn('Multiplayer failed to init:', e);
+                    isMultiplayer = false;
+                    connStatusEl.textContent = '🔌 single-player';
+                }
+            }
+
+            function updatePlayerCount() {
+                const count = 1 + Object.keys(remotePlayers).length;
+                playerCountEl.textContent = `👥 ${count} player${count !== 1 ? 's' : ''}`;
+            }
+
+            function sendPositionUpdate() {
+                if (!isMultiplayer || !socket || !socket.connected) return;
+                const now = Date.now();
+                if (now - lastNetworkUpdate < NETWORK_RATE) return;
+                lastNetworkUpdate = now;
+                socket.emit('player-move', {
+                    x: Math.round(player.x),
+                    y: Math.round(player.y),
+                    facing: player.facing,
+                    walkFrame: player.walkFrame
+                });
+            }
+
+            loadQuestion(0);
+            canvas.addEventListener('click', handleClick);
+            window.addEventListener('keydown', handleKeyDown);
+            window.addEventListener('keyup', handleKeyUp);
+            window.addEventListener('touchmove', (e) => {
+                if (e.target === canvas || e.target.closest('#touchControls')) e.preventDefault();
+            }, { passive: false });
+
+            startCursorBlink();
+            setupTouchControls();
+            initMultiplayer();
+            updatePlayerCount();
+            appendChatLine('System', 'Welcome to the Metaverse Museum!', false);
+            gameLoop();
+
+            window.addEventListener('beforeunload', () => {
+                if (cursorInterval) clearInterval(cursorInterval);
+                if (socket) socket.disconnect();
+            });
+        }
+    })();
+</script>
+</body>
+</html>
