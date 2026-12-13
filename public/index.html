@@ -1327,7 +1327,9 @@
             }
 
             function handleKeyDown(e) {
+                // Ignore physical keyboard input if we are typing in the chat OR the mobile keyboard is active
                 if (document.activeElement === chatInput || document.activeElement === mobileKeyboardInput) return;
+                
                 if (showPasswordPrompt) {
                     if (e.key === 'Escape' || e.key === 'Esc') { closePasswordPrompt(); e.preventDefault(); return; }
                     if (e.key === 'Enter') { submitPassword(); e.preventDefault(); return; }
@@ -1354,6 +1356,8 @@
                     }
                     return;
                 }
+                
+                // Physical keyboard typing for Desktop users (falls through from mobile input)
                 if (!activeField) return;
                 if (['Backspace', 'Tab', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Delete', 'Enter'].includes(e.key)) e.preventDefault();
                 let targetVar = '';
